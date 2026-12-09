@@ -78,9 +78,19 @@ export function IngredientInput({ ingredients, onChange }: IngredientInputProps)
     onChange([]);
   };
 
-  const applyPreset = (items: string[]) => {
-    const combined = Array.from(new Set([...ingredients, ...items]));
-    onChange(combined);
+  const isPresetActive = (presetItems: string[]) =>
+    ingredients.length === presetItems.length &&
+    presetItems.every(
+      (item, idx) => ingredients[idx]?.toLowerCase() === item.toLowerCase()
+    );
+
+  const applyPreset = (presetItems: string[]) => {
+    if (isPresetActive(presetItems)) {
+      onChange([]);
+    } else {
+      onChange([...presetItems]);
+    }
+    setError(null);
   };
 
   return (
@@ -197,16 +207,24 @@ export function IngredientInput({ ingredients, onChange }: IngredientInputProps)
           <span>Or try a quick combo:</span>
         </p>
         <div className="flex flex-wrap gap-2">
-          {PRESETS.map((preset) => (
-            <button
-              key={preset.name}
-              type="button"
-              onClick={() => applyPreset(preset.items)}
-              className="text-xs px-3 py-1.5 rounded-xl bg-stone-100/90 dark:bg-stone-800 hover:bg-stone-200/80 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 font-medium transition-colors active:scale-95 cursor-pointer"
-            >
-              {preset.name}
-            </button>
-          ))}
+          {PRESETS.map((preset) => {
+            const active = isPresetActive(preset.items);
+            return (
+              <button
+                key={preset.name}
+                type="button"
+                aria-pressed={active}
+                onClick={() => applyPreset(preset.items)}
+                className={`text-xs px-3 py-1.5 rounded-xl border font-medium transition-all active:scale-95 cursor-pointer ${
+                  active
+                    ? "bg-orange-100 dark:bg-orange-950/60 border-orange-400 dark:border-orange-600 text-orange-900 dark:text-orange-200 ring-2 ring-orange-500/20 shadow-xs font-semibold"
+                    : "bg-stone-100/90 dark:bg-stone-800 hover:bg-stone-200/80 dark:hover:bg-stone-700 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300"
+                }`}
+              >
+                {preset.name}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

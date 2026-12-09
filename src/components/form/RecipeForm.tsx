@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   GenerationFilters,
   DietaryPreference,
@@ -13,11 +13,13 @@ import { CuisineSelect } from "./CuisineSelect";
 import { CookingTimeSelect } from "./CookingTimeSelect";
 import { ServingsCounter } from "./ServingsCounter";
 import { StrictModeToggle } from "./StrictModeToggle";
+import { PopularDishes } from "./PopularDishes";
 import { Sparkles, UtensilsCrossed, ChefHat, AlertCircle, Dices, RotateCcw, FileText } from "lucide-react";
 
 interface RecipeFormProps {
   onGenerate: (filters: GenerationFilters) => void;
   isGenerating?: boolean;
+  restoredFilters?: GenerationFilters | null;
 }
 
 const SAMPLE_INGREDIENT_POOLS = [
@@ -45,17 +47,124 @@ const SAMPLE_CUISINES: CuisineType[] = [
 ];
 
 const SAMPLE_TIMES: CookingTimeOption[] = [15, 30, 45, 60];
+const PREFERENCES_STORAGE_KEY = "miw-user-preferences";
 
-export function RecipeForm({ onGenerate, isGenerating = false }: RecipeFormProps) {
+interface SavedPreferences {
+  dietary?: DietaryPreference[];
+  cuisine?: CuisineType | "";
+  maxCookingTime?: CookingTimeOption | null;
+  servings?: number;
+  strictMode?: boolean;
+}
+
+export function RecipeForm({
+  onGenerate,
+  isGenerating = false,
+  restoredFilters = null,
+}: RecipeFormProps) {
   // Initial state: servings defaults to 1 as requested
-  const [ingredients, setIngredients] = useState<string[]>([]);
-  const [dietary, setDietary] = useState<DietaryPreference[]>([]);
-  const [cuisine, setCuisine] = useState<CuisineType | "">("");
-  const [maxCookingTime, setMaxCookingTime] = useState<CookingTimeOption | null>(null);
-  const [servings, setServings] = useState<number>(1);
-  const [strictMode, setStrictMode] = useState<boolean>(false);
-  const [specialNotes, setSpecialNotes] = useState<string>("");
+  const [ingredients, setIngredients] = useState<string[]>(
+    () => restoredFilters?.ingredients || []
+  );
+  const [dietary, setDietary] = useState<DietaryPreference[]>(
+    () => restoredFilters?.dietary || []
+  );
+  const [cuisine, setCuisine] = useState<CuisineType | "">(
+    () =>
+      restoredFilters?.cuisine && restoredFilters.cuisine !== "Any"
+        ? (restoredFilters.cuisine as CuisineType)
+        : ""
+  );
+  const [maxCookingTime, setMaxCookingTime] = useState<CookingTimeOption | null>(
+    () => restoredFilters?.maxCookingTime ?? null
+  );
+  const [servings, setServings] = useState<number>(
+    () => (restoredFilters?.servings && restoredFilters.servings > 0 ? restoredFilters.servings : 1)
+  );
+  const [strictMode, setStrictMode] = useState<boolean>(
+    () => Boolean(restoredFilters?.strictMode)
+  );
+  const [specialNotes, setSpecialNotes] = useState<string>(
+    () => restoredFilters?.specialNotes || ""
+  );
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [prefsRestored, setPrefsRestored] = useState(false);
+  const hasLoadedPrefsRef = useRef(false);
+
+  // Sync when restoredFilters changes (e.g. picking a Recent generation then editing)
+  useEffect(() => {
+    if (!restoredFilters) return;
+    setIngredients(restoredFilters.ingredients || []);
+    setDietary(restoredFilters.dietary || []);
+    setCuisine(
+      restoredFilters.cuisine && restoredFilters.cuisine !== "Any"
+        ? (restoredFilters.cuisine as CuisineType)
+        : ""
+    );
+    setMaxCookingTime(restoredFilters.maxCookingTime ?? null);
+    setServings(restoredFilters.servings && restoredFilters.servings > 0 ? restoredFilters.servings : 1);
+    setStrictMode(Boolean(restoredFilters.strictMode));
+    setSpecialNotes(restoredFilters.specialNotes || "");
+  }, [restoredFilters]);
+
+  // Load saved preferences from localStorage on mount (only if no restoredFilters)
+  useEffect(() => {
+    if (restoredFilters) {
+      hasLoadedPrefsRef.current = true;
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem(PREFERENCES_STORAGE_KEY);
+      if (raw) {
+        const parsed: SavedPreferences = JSON.parse(raw);
+        let restoredAny = false;
+        if (Array.isArray(parsed.dietary) && parsed.dietary.length > 0) {
+          setDietary(parsed.dietary);
+          restoredAny = true;
+        }
+        if (typeof parsed.cuisine === "string" && parsed.cuisine) {
+          setCuisine(parsed.cuisine);
+          restoredAny = true;
+        }
+        if (parsed.maxCookingTime && SAMPLE_TIMES.includes(parsed.maxCookingTime)) {
+          setMaxCookingTime(parsed.maxCookingTime);
+          restoredAny = true;
+        }
+        if (typeof parsed.servings === "number" && parsed.servings >= 1 && parsed.servings <= 12) {
+          setServings(parsed.servings);
+          if (parsed.servings > 1) restoredAny = true;
+        }
+        if (typeof parsed.strictMode === "boolean" && parsed.strictMode) {
+          setStrictMode(parsed.strictMode);
+          restoredAny = true;
+        }
+        if (restoredAny) {
+          setPrefsRestored(true);
+        }
+      }
+    } catch {
+      // Ignore malformed localStorage data
+    } finally {
+      hasLoadedPrefsRef.current = true;
+    }
+  }, []);
+
+  // Persist dietary & settings preferences whenever they change
+  useEffect(() => {
+    if (!hasLoadedPrefsRef.current) return;
+    try {
+      const payload: SavedPreferences = {
+        dietary,
+        cuisine,
+        maxCookingTime,
+        servings,
+        strictMode,
+      };
+      window.localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota or privacy mode errors
+    }
+  }, [dietary, cuisine, maxCookingTime, servings, strictMode]);
 
   // Quick action: randomize options for instant spontaneous ideas
   const handleRandomizeOptions = () => {
@@ -93,6 +202,12 @@ export function RecipeForm({ onGenerate, isGenerating = false }: RecipeFormProps
     setStrictMode(false);
     setSpecialNotes("");
     setValidationError(null);
+    setPrefsRestored(false);
+    try {
+      window.localStorage.removeItem(PREFERENCES_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -126,10 +241,11 @@ export function RecipeForm({ onGenerate, isGenerating = false }: RecipeFormProps
     specialNotes.trim() !== "";
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="w-full max-w-3xl mx-auto px-4 py-6 sm:py-8 space-y-6"
-    >
+    <>
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-3xl mx-auto px-4 py-6 sm:py-8 space-y-6"
+      >
       {/* Intro Header */}
       <div className="text-center space-y-2 mb-2">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-100 dark:bg-orange-950/60 text-orange-900 dark:text-orange-300 text-xs font-bold border border-orange-200 dark:border-orange-800/60">
@@ -169,6 +285,12 @@ export function RecipeForm({ onGenerate, isGenerating = false }: RecipeFormProps
             <span>Clear All</span>
           </button>
         </div>
+
+        {prefsRestored && (
+          <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+            ✓ Remembered your saved dietary &amp; cooking preferences
+          </p>
+        )}
       </div>
 
       {/* Main Form Card */}
@@ -258,5 +380,22 @@ export function RecipeForm({ onGenerate, isGenerating = false }: RecipeFormProps
         </div>
       </div>
     </form>
+
+    <PopularDishes
+      dietary={dietary}
+      isGenerating={isGenerating}
+      onSelectDish={(dish) => {
+        onGenerate({
+          ingredients: dish.ingredients.length > 0 ? dish.ingredients : [dish.name],
+          dietary,
+          cuisine: (dish.cuisine as CuisineType) || cuisine || "Any",
+          maxCookingTime,
+          servings: servings > 0 ? servings : 1,
+          strictMode: false,
+          specialNotes: `Focus on making "${dish.name}". ${specialNotes.trim()}`.trim(),
+        });
+      }}
+    />
+  </>
   );
 }

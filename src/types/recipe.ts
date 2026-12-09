@@ -25,6 +25,7 @@ export interface Recipe {
   id: string;
   title: string;
   description: string;
+  originNote?: string; // Brief cultural or regional origin note
   ingredients: string[]; // with quantities (e.g. "2 cloves garlic, minced")
   instructions: string[]; // numbered steps
   prepTime: number; // in minutes

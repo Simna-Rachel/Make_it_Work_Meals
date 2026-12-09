@@ -101,6 +101,13 @@ export function RecipeCard({
           {recipe.description}
         </p>
 
+        {/* Cultural / Origin Note */}
+        {recipe.originNote && (
+          <p className="mt-2 text-[11px] sm:text-xs italic text-stone-500 dark:text-stone-400 line-clamp-2 leading-snug">
+            {recipe.originNote}
+          </p>
+        )}
+
         {/* Missing Ingredients alert badge if any */}
         {recipe.missingIngredients && recipe.missingIngredients.length > 0 && (
           <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-amber-900 dark:text-amber-300 text-xs font-medium">

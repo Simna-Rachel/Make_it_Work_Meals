@@ -38,6 +38,7 @@ export function RecipeList({
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 py-6 space-y-6">
+      <div className="print-hide space-y-6">
       {/* Top action header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200 dark:border-stone-800">
         <div>
@@ -116,6 +117,7 @@ export function RecipeList({
             onSelect={(rec) => setSelectedRecipe(rec)}
           />
         ))}
+      </div>
       </div>
 
       {/* Detailed Recipe Modal */}

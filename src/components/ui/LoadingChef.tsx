@@ -2,108 +2,230 @@
 
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Flame, Check, Sparkles } from "lucide-react";
 import { ProduceSvg, ProduceType } from "@/components/intro/ProduceSvg";
-import { Flame, Sparkles } from "lucide-react";
 
-const COOL_MESSAGES = [
-  "🔥 Whipping up something delicious...",
-  "👨‍🍳 Chef AI is in the kitchen...",
-  "✨ Mixing the perfect recipe...",
-  "🪄 Cooking magic in progress...",
-  "🌿 Turning ingredients into gold...",
-  "🍳 Sizzling something spectacular...",
-  "🫕 Simmering creative flavors...",
-  "⚖️ Balancing crunch and umami...",
-  "🎨 Painting flavors on your plate...",
-  "🌶️ Adding that secret kick...",
-  "🧑‍🍳 Consulting the flavor oracle...",
-  "🍋 Squeezing out brilliance...",
+const FUN_MESSAGES = [
+  "Chopping ideas...",
+  "Caramelizing the concept...",
+  "Negotiating with the onions...",
+  "Asking Gemini for secret techniques...",
+  "Tasting the virtual broth...",
+  "Balancing sweet, salty & umami...",
+  "Toasting the spices...",
+  "Making sure nothing burns...",
+  "Adding a pinch of inspiration...",
+  "Plating the perfect recipes...",
+  "Almost ready to serve...",
 ];
 
-const CHEF_STEPS = [
-  "🔍 Inspecting your pantry & fresh items...",
-  "⚖️ Balancing acidity, richness, and crisp textures...",
-  "📝 Incorporating your special notes & instructions...",
-  "🌡️ Fine-tuning heat levels & cooking techniques...",
-  "💡 Formulating 3 diverse, mouthwatering ideas...",
-  "✍️ Writing clear, step-by-step instructions...",
-  "🎭 Giving each dish a unique personality...",
-  "🏁 Putting the finishing touches...",
+const PROGRESS_STEPS = [
+  "Understanding your ingredients",
+  "Creating 3 unique recipes",
+  "Adding chef finishing touches",
 ];
 
-const FLOATING_INGREDIENTS: {
+const DROPPING_INGREDIENTS: Array<{
   type: ProduceType;
-  x: number;
-  y: number;
-  size: number;
+  startX: number;
+  endX: number;
   delay: number;
-  floatY: [number, number, number];
-  rotate: [number, number, number];
-}[] = [
-  {
-    type: "tomato",
-    x: -85,
-    y: -30,
-    size: 38,
-    delay: 0,
-    floatY: [0, -14, 0],
-    rotate: [-8, 12, -8],
-  },
-  {
-    type: "carrot",
-    x: 82,
-    y: -42,
-    size: 40,
-    delay: 0.3,
-    floatY: [0, -18, 0],
-    rotate: [15, -10, 15],
-  },
-  {
-    type: "broccoli",
-    x: -60,
-    y: -80,
-    size: 36,
-    delay: 0.6,
-    floatY: [0, -12, 0],
-    rotate: [-12, 8, -12],
-  },
-  {
-    type: "lemon",
-    x: 70,
-    y: 10,
-    size: 34,
-    delay: 0.9,
-    floatY: [0, -15, 0],
-    rotate: [10, -14, 10],
-  },
-  {
-    type: "chili",
-    x: -80,
-    y: 24,
-    size: 32,
-    delay: 1.2,
-    floatY: [0, -16, 0],
-    rotate: [-15, 10, -15],
-  },
+  rotate: number;
+  size: number;
+}> = [
+  { type: "tomato", startX: -36, endX: -16, delay: 0, rotate: -28, size: 24 },
+  { type: "carrot", startX: 32, endX: 14, delay: 0.55, rotate: 32, size: 26 },
+  { type: "broccoli", startX: -8, endX: 4, delay: 1.1, rotate: 22, size: 24 },
+  { type: "lemon", startX: 22, endX: -10, delay: 1.65, rotate: -24, size: 22 },
+  { type: "chili", startX: -24, endX: 18, delay: 2.2, rotate: 36, size: 22 },
+  { type: "onion", startX: 10, endX: -4, delay: 2.75, rotate: -18, size: 22 },
 ];
+
+function DarkCookingPot() {
+  return (
+    <div className="relative w-52 h-40 sm:w-56 sm:h-44 mx-auto flex items-end justify-center select-none">
+      {/* Warm Stovetop Burner Glow */}
+      <motion.div
+        animate={{ opacity: [0.55, 1, 0.55], scaleX: [0.92, 1.08, 0.92] }}
+        transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute bottom-1 w-36 h-3.5 rounded-full bg-gradient-to-r from-orange-500/0 via-orange-500/80 to-orange-500/0 blur-sm"
+      />
+
+      {/* Dropping Vegetables & Ingredients */}
+      <div className="absolute inset-x-0 top-0 bottom-10 flex justify-center pointer-events-none z-10 overflow-hidden">
+        {DROPPING_INGREDIENTS.map((item) => (
+          <motion.div
+            key={item.type}
+            className="absolute top-0 drop-shadow-[0_4px_8px_rgba(0,0,0,0.45)]"
+            initial={{ y: -12, x: item.startX, opacity: 0, scale: 0.8, rotate: 0 }}
+            animate={{
+              y: [-10, 68, 86],
+              x: [item.startX, item.endX, item.endX * 0.45],
+              opacity: [0, 1, 1, 0],
+              scale: [0.8, 1.02, 0.55],
+              rotate: [0, item.rotate, item.rotate * 1.7],
+            }}
+            transition={{
+              duration: 2.3,
+              repeat: Infinity,
+              repeatDelay: 1.0,
+              delay: item.delay,
+              ease: "easeIn",
+            }}
+          >
+            <ProduceSvg type={item.type} size={item.size} />
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Rising Steam Wisps */}
+      <div className="absolute top-2 left-1/2 -translate-x-1/2 flex gap-4 pointer-events-none z-10">
+        {[
+          { delay: 0, dur: 2.2, height: "h-8" },
+          { delay: 0.65, dur: 2.6, height: "h-10" },
+          { delay: 1.25, dur: 2.1, height: "h-8" },
+        ].map((steam, idx) => (
+          <motion.div
+            key={idx}
+            animate={{
+              y: [4, -22],
+              opacity: [0, 0.65, 0],
+              scale: [0.85, 1.3],
+            }}
+            transition={{
+              duration: steam.dur,
+              repeat: Infinity,
+              ease: "easeOut",
+              delay: steam.delay,
+            }}
+            className={`w-2.5 ${steam.height} rounded-full bg-gradient-to-t from-orange-300/50 via-amber-200/25 to-transparent blur-[2px]`}
+          />
+        ))}
+      </div>
+
+      {/* Stirring Wooden Spoon */}
+      <motion.div
+        className="absolute top-9 left-1/2 -translate-x-1/2 origin-bottom pointer-events-none z-10"
+        animate={{ rotate: [-16, 16, -16], x: [-8, 8, -8] }}
+        transition={{ duration: 2.0, repeat: Infinity, ease: "easeInOut" }}
+      >
+        <svg width="24" height="52" viewBox="0 0 20 44" fill="none" className="drop-shadow-md">
+          <rect x="8.5" y="10" width="3" height="32" rx="1.5" fill="#B45309" />
+          <ellipse cx="10" cy="9" rx="6" ry="7" fill="#D97706" stroke="#92400E" strokeWidth="1" />
+          <ellipse cx="10" cy="9" rx="3.8" ry="4.5" fill="#F59E0B" fillOpacity="0.8" />
+        </svg>
+      </motion.div>
+
+      {/* Main Copper-Rimmed Pot */}
+      <motion.div
+        animate={{ y: [0, -2, 0] }}
+        transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+        className="relative z-20 mb-3 flex items-center justify-center"
+      >
+        {/* Left Handle */}
+        <div className="w-3.5 h-5 rounded-l-full bg-stone-600 dark:bg-stone-700 -mr-0.5 border border-stone-500 dark:border-stone-600 shadow-sm" />
+
+        {/* Pot Vessel */}
+        <div className="relative w-32 h-18 sm:w-36 sm:h-20 rounded-b-3xl rounded-t-sm bg-gradient-to-b from-stone-700 via-stone-800 to-stone-900 dark:from-stone-800 dark:via-stone-900 dark:to-black border-2 border-stone-600/80 dark:border-stone-700/90 shadow-xl dark:shadow-2xl overflow-hidden">
+          {/* Copper Rim */}
+          <div className="h-2 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 dark:from-amber-600 dark:via-orange-500 dark:to-amber-600 border-b border-amber-400/40" />
+
+          {/* Rich Simmering Broth + Mixing Ingredients */}
+          <div className="relative w-full h-full bg-gradient-to-b from-orange-500/80 via-amber-600/75 to-amber-900/90 dark:from-orange-600/80 dark:via-amber-700/75 dark:to-amber-950/90">
+            {/* Mixing veggie chunks */}
+            <motion.div
+              animate={{ x: [-8, 8, -8], y: [0, -3, 0], rotate: [0, 25, 0] }}
+              transition={{ duration: 1.9, repeat: Infinity, ease: "easeInOut" }}
+              className="absolute top-3 left-5 w-3 h-2.5 rounded-full bg-emerald-400/85 shadow-2xs"
+            />
+            <motion.div
+              animate={{ x: [8, -8, 8], y: [-2, 3, -2], rotate: [0, -25, 0] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
+              className="absolute top-4 right-6 w-3 h-2.5 rounded-full bg-rose-400/85 shadow-2xs"
+            />
+            <motion.div
+              animate={{ x: [-5, 6, -5], y: [1, -3, 1] }}
+              transition={{ duration: 1.7, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
+              className="absolute bottom-5 left-1/2 w-2.5 h-2 rounded-full bg-amber-300/90"
+            />
+
+            {/* Simmering Bubbles */}
+            <motion.div
+              animate={{ y: [4, -5, 4], opacity: [0.4, 0.95, 0.4], scale: [0.7, 1.2, 0.7] }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+              className="absolute top-3 left-12 w-2.5 h-2.5 rounded-full bg-amber-200/80"
+            />
+            <motion.div
+              animate={{ y: [3, -6, 3], opacity: [0.3, 0.9, 0.3], scale: [0.75, 1.25, 0.75] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
+              className="absolute top-5 right-10 w-2 h-2 rounded-full bg-orange-100/85"
+            />
+          </div>
+        </div>
+
+        {/* Right Handle */}
+        <div className="w-3.5 h-5 rounded-r-full bg-stone-600 dark:bg-stone-700 -ml-0.5 border border-stone-500 dark:border-stone-600 shadow-sm" />
+      </motion.div>
+    </div>
+  );
+}
+
+function SkeletonCard({ delayMs }: { delayMs: number }) {
+  return (
+    <div className="relative flex flex-col justify-between rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-sm p-5 sm:p-6 overflow-hidden">
+      <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-orange-300/70 via-amber-400/70 to-emerald-300/70 dark:from-orange-700/50 dark:via-amber-600/50 dark:to-emerald-700/50" />
+      <div
+        className="pointer-events-none absolute inset-0 shimmer-slide bg-gradient-to-r from-transparent via-orange-100/40 dark:via-white/5 to-transparent"
+        style={{ animationDelay: `${delayMs}ms` }}
+      />
+
+      <div>
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div className="flex items-center gap-2">
+            <div className="h-6 w-16 rounded-full bg-stone-200/80 dark:bg-stone-800 animate-pulse" />
+            <div className="h-6 w-20 rounded-full bg-stone-100 dark:bg-stone-800/70 animate-pulse" />
+          </div>
+          <div className="w-9 h-9 rounded-full bg-stone-100 dark:bg-stone-800 animate-pulse shrink-0" />
+        </div>
+        <div className="space-y-2">
+          <div className="h-5 w-4/5 rounded-lg bg-stone-200/90 dark:bg-stone-800 animate-pulse" />
+          <div className="h-5 w-3/5 rounded-lg bg-stone-200/70 dark:bg-stone-800/80 animate-pulse" />
+        </div>
+        <div className="mt-4 space-y-2">
+          <div className="h-3.5 w-full rounded-md bg-stone-100 dark:bg-stone-800/60 animate-pulse" />
+          <div className="h-3.5 w-11/12 rounded-md bg-stone-100 dark:bg-stone-800/60 animate-pulse" />
+          <div className="h-3.5 w-2/3 rounded-md bg-stone-100 dark:bg-stone-800/60 animate-pulse" />
+        </div>
+      </div>
+
+      <div className="mt-6 pt-4 border-t border-stone-100 dark:border-stone-800 space-y-4">
+        <div className="grid grid-cols-3 gap-2">
+          {[0, 1, 2].map((col) => (
+            <div key={col} className="space-y-1.5">
+              <div className="h-2.5 w-10 rounded bg-stone-100 dark:bg-stone-800/60 animate-pulse" />
+              <div className="h-4 w-14 rounded bg-stone-200/80 dark:bg-stone-800 animate-pulse" />
+            </div>
+          ))}
+        </div>
+        <div className="h-10 w-full rounded-2xl bg-orange-100/70 dark:bg-orange-950/40 animate-pulse" />
+      </div>
+    </div>
+  );
+}
 
 export function LoadingChef() {
-  const [messageIndex, setMessageIndex] = useState(() =>
-    Math.floor(Math.random() * COOL_MESSAGES.length)
-  );
-  const [stepIndex, setStepIndex] = useState(0);
+  const [messageIndex, setMessageIndex] = useState(0);
+  const [activeStep, setActiveStep] = useState(0);
   const [progressPct, setProgressPct] = useState(8);
 
   useEffect(() => {
     const msgInterval = setInterval(() => {
-      setMessageIndex((prev) => (prev + 1) % COOL_MESSAGES.length);
+      setMessageIndex((prev) => (prev + 1) % FUN_MESSAGES.length);
     }, 2600);
 
-    const stepInterval = setInterval(() => {
-      setStepIndex((prev) => (prev + 1) % CHEF_STEPS.length);
-    }, 2200);
+    const stepTimer1 = setTimeout(() => setActiveStep(1), 2200);
+    const stepTimer2 = setTimeout(() => setActiveStep(2), 5500);
 
-    // Smooth fake progress that fills to ~88% then waits
     const progressInterval = setInterval(() => {
       setProgressPct((prev) => {
         if (prev >= 88) return prev;
@@ -114,180 +236,102 @@ export function LoadingChef() {
 
     return () => {
       clearInterval(msgInterval);
-      clearInterval(stepInterval);
+      clearTimeout(stepTimer1);
+      clearTimeout(stepTimer2);
       clearInterval(progressInterval);
     };
   }, []);
 
   return (
-    <div className="w-full max-w-lg mx-auto my-10 px-4">
-      <div className="relative p-6 sm:p-9 rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-2xl shadow-orange-950/8 text-center flex flex-col items-center select-none overflow-hidden">
-        {/* Background ambient glows */}
-        <div className="absolute -top-14 -left-14 w-44 h-44 bg-orange-300/20 dark:bg-orange-600/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-14 -right-14 w-48 h-48 bg-amber-300/15 dark:bg-amber-500/8 rounded-full blur-3xl pointer-events-none" />
-        {/* Extra dark-mode glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-40 bg-orange-500/5 dark:bg-orange-500/8 rounded-full blur-3xl pointer-events-none" />
+    <div className="w-full max-w-6xl mx-auto px-4 py-8 sm:py-10 space-y-8 sm:space-y-10 select-none">
+      {/* Theme-Aware Pot Hero Card */}
+      <div className="max-w-2xl mx-auto rounded-3xl bg-gradient-to-br from-amber-50/95 via-white to-orange-50/90 dark:from-stone-900 dark:via-stone-950 dark:to-stone-900 border border-orange-200/80 dark:border-stone-800 shadow-xl shadow-orange-950/8 dark:shadow-2xl dark:shadow-orange-950/25 px-5 py-7 sm:p-9 text-center relative overflow-hidden">
+        {/* Ambient kitchen glows */}
+        <div className="absolute -top-16 -left-16 w-48 h-48 bg-orange-300/25 dark:bg-orange-500/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-16 -right-16 w-48 h-48 bg-amber-300/20 dark:bg-amber-500/12 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-40 bg-orange-400/10 dark:bg-orange-500/8 rounded-full blur-3xl pointer-events-none" />
 
-        {/* Animated Cooking Scene */}
-        <div className="relative w-64 h-52 flex items-center justify-center my-2">
-          {/* Floating produce orbiting the pot */}
-          {FLOATING_INGREDIENTS.map((item, idx) => (
-            <motion.div
-              key={idx}
-              className="absolute z-20 pointer-events-none drop-shadow-md"
-              style={{ x: item.x, y: item.y }}
-              animate={{
-                y: item.floatY.map((fy) => item.y + fy),
-                rotate: item.rotate,
-              }}
-              transition={{
-                duration: 2.8,
-                repeat: Infinity,
-                ease: "easeInOut",
-                delay: item.delay,
-              }}
-            >
-              <ProduceSvg type={item.type} size={item.size} />
-            </motion.div>
-          ))}
+        <div className="relative z-10 flex flex-col items-center">
+          <DarkCookingPot />
 
-          {/* Rising Steam Clouds */}
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none flex gap-3">
-            <motion.div
-              animate={{ y: [-4, -28], opacity: [0.2, 0.7, 0], scale: [0.8, 1.3] }}
-              transition={{ duration: 2, repeat: Infinity, ease: "easeOut", delay: 0 }}
-              className="w-3 h-8 bg-gradient-to-t from-orange-200/60 dark:from-orange-400/30 to-transparent rounded-full blur-sm"
-            />
-            <motion.div
-              animate={{ y: [-2, -34], opacity: [0.3, 0.8, 0], scale: [0.9, 1.4] }}
-              transition={{ duration: 2.4, repeat: Infinity, ease: "easeOut", delay: 0.6 }}
-              className="w-4 h-10 bg-gradient-to-t from-amber-200/70 dark:from-amber-400/30 to-transparent rounded-full blur-sm"
-            />
-            <motion.div
-              animate={{ y: [-4, -28], opacity: [0.2, 0.7, 0], scale: [0.8, 1.2] }}
-              transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut", delay: 1.1 }}
-              className="w-3 h-8 bg-gradient-to-t from-orange-200/60 dark:from-orange-400/30 to-transparent rounded-full blur-sm"
-            />
+          {/* Prominent Rotating Cooking Message */}
+          <div className="min-h-11 mt-3 flex items-center justify-center">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={messageIndex}
+                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                transition={{ duration: 0.28, ease: "easeOut" }}
+                className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-orange-100 dark:bg-orange-500/15 text-orange-950 dark:text-orange-200 text-sm sm:text-base font-extrabold border border-orange-200 dark:border-orange-500/30 shadow-xs"
+              >
+                <Flame className="w-4 h-4 text-orange-600 dark:text-orange-400 animate-pulse shrink-0" />
+                <span>{FUN_MESSAGES[messageIndex]}</span>
+              </motion.div>
+            </AnimatePresence>
           </div>
 
-          {/* Cooking Pot with Stirring Ladle */}
-          <div className="relative z-10 mt-12 flex flex-col items-center">
-            {/* Animated Wooden Spoon */}
-            <motion.div
-              className="absolute -top-10 left-1/2 z-20 origin-bottom pointer-events-none"
-              animate={{
-                rotate: [-18, 18, -18],
-                x: [-12, 12, -12],
-                y: [-2, 3, -2],
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            >
-              <svg width="28" height="60" viewBox="0 0 28 60" fill="none" className="drop-shadow-sm">
-                <rect x="11.5" y="14" width="5" height="42" rx="2.5" fill="#B45309" stroke="#78350F" strokeWidth="1" />
-                <ellipse cx="14" cy="12" rx="10" ry="11" fill="#D97706" stroke="#92400E" strokeWidth="1.2" />
-                <ellipse cx="14" cy="12" rx="7" ry="7.5" fill="#F59E0B" fillOpacity="0.8" />
-              </svg>
-            </motion.div>
+          <h3 className="text-lg sm:text-xl font-black text-stone-900 dark:text-white tracking-tight mt-3 flex items-center justify-center gap-2">
+            <span>Crafting 3 Custom Meals</span>
+            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 dark:text-amber-400 animate-pulse" />
+          </h3>
 
-            {/* Main Pot */}
-            <div className="relative w-36 h-22 rounded-b-3xl bg-gradient-to-br from-stone-900 via-stone-800 to-stone-950 p-2 border-2 border-stone-700/80 shadow-xl flex items-center justify-center overflow-hidden">
-              {/* Copper Rim */}
-              <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-amber-600 via-orange-500 to-amber-600 border-b border-amber-400/40" />
-
-              {/* Simmering Liquid */}
-              <div className="absolute top-2 left-2 right-2 bottom-2 rounded-b-2xl bg-gradient-to-b from-orange-600 via-amber-600 to-amber-800/90 flex items-center justify-center overflow-hidden">
-                {/* Boiling Bubbles */}
-                <motion.div
-                  animate={{ scale: [0.6, 1.2, 0.6], opacity: [0.4, 0.9, 0.4] }}
-                  transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
-                  className="absolute top-3 left-6 w-3 h-3 rounded-full bg-amber-200/70"
-                />
-                <motion.div
-                  animate={{ scale: [0.7, 1.3, 0.7], opacity: [0.3, 0.8, 0.3] }}
-                  transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-                  className="absolute top-4 right-8 w-2.5 h-2.5 rounded-full bg-amber-100/80"
-                />
-                <motion.div
-                  animate={{ scale: [0.5, 1.1, 0.5], opacity: [0.4, 0.9, 0.4] }}
-                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut", delay: 0.9 }}
-                  className="absolute bottom-4 left-10 w-2 h-2 rounded-full bg-white/70"
-                />
-                <Sparkles className="w-6 h-6 text-amber-200/70 animate-pulse" />
-              </div>
-
-              {/* Pot Handles */}
-              <div className="absolute -left-3.5 top-5 w-4 h-6 rounded-l-lg bg-stone-700 border-l border-stone-500 shadow-sm" />
-              <div className="absolute -right-3.5 top-5 w-4 h-6 rounded-r-lg bg-stone-700 border-r border-stone-500 shadow-sm" />
-            </div>
-
-            {/* Stovetop Burner Glow */}
-            <div className="mt-1 flex items-center justify-center gap-1">
-              <div className="w-28 h-2 rounded-full bg-gradient-to-r from-transparent via-orange-500 to-transparent blur-xs animate-pulse" />
-            </div>
+          {/* 3-Step Progress Indicator */}
+          <div className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-2.5 text-xs font-semibold w-full">
+            {PROGRESS_STEPS.map((label, idx) => {
+              const isDone = idx < activeStep;
+              const isCurrent = idx === activeStep;
+              return (
+                <React.Fragment key={label}>
+                  <div
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-all ${
+                      isCurrent
+                        ? "bg-orange-50 dark:bg-orange-500/20 border-orange-300 dark:border-orange-400/50 text-orange-900 dark:text-orange-200"
+                        : isDone
+                        ? "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+                        : "bg-stone-100/80 dark:bg-stone-800/70 border-stone-200 dark:border-stone-700/70 text-stone-500 dark:text-stone-400"
+                    }`}
+                  >
+                    {isDone ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    ) : (
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          isCurrent ? "bg-orange-500 dark:bg-orange-400 animate-pulse" : "bg-stone-300 dark:bg-stone-600"
+                        }`}
+                      />
+                    )}
+                    <span>{label}</span>
+                  </div>
+                  {idx < PROGRESS_STEPS.length - 1 && (
+                    <span className="hidden sm:inline text-stone-300 dark:text-stone-600">→</span>
+                  )}
+                </React.Fragment>
+              );
+            })}
           </div>
-        </div>
 
-        {/* Rotating Status Badge */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={messageIndex}
-            initial={{ opacity: 0, y: 10, scale: 0.93 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.93 }}
-            transition={{ duration: 0.3, ease: "easeOut" }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-100 dark:bg-orange-950/60 text-orange-950 dark:text-orange-300 text-xs sm:text-sm font-bold mt-3 border border-orange-200 dark:border-orange-800/60 shadow-xs"
-          >
-            <Flame className="w-4 h-4 text-orange-600 dark:text-orange-400 animate-pulse shrink-0" />
-            <span>{COOL_MESSAGES[messageIndex]}</span>
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Main Title */}
-        <h3 className="text-xl sm:text-2xl font-black text-stone-900 dark:text-stone-100 tracking-tight mt-3">
-          Crafting 3 Custom Meals
-        </h3>
-
-        {/* Animated Dots */}
-        <div className="flex items-center gap-1 mt-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-orange-400 dot-bounce-1 inline-block" />
-          <span className="w-1.5 h-1.5 rounded-full bg-orange-400 dot-bounce-2 inline-block" />
-          <span className="w-1.5 h-1.5 rounded-full bg-orange-400 dot-bounce-3 inline-block" />
-        </div>
-
-        {/* Rotating Step */}
-        <div className="h-7 mt-1.5 flex items-center justify-center">
-          <AnimatePresence mode="wait">
-            <motion.p
-              key={stepIndex}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.25 }}
-              className="text-xs sm:text-sm font-semibold text-stone-500 dark:text-stone-400 max-w-sm text-center"
+          {/* Smooth Progress Bar + Percentage */}
+          <div className="w-60 sm:w-72 h-2.5 bg-stone-200/80 dark:bg-stone-800 rounded-full overflow-hidden mt-5 border border-stone-300/60 dark:border-stone-700/70">
+            <motion.div
+              animate={{ width: `${progressPct}%` }}
+              transition={{ duration: 0.45, ease: "easeOut" }}
+              className="h-full bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-500 dark:to-emerald-400 rounded-full relative overflow-hidden"
             >
-              {CHEF_STEPS[stepIndex]}
-            </motion.p>
-          </AnimatePresence>
+              <div className="absolute inset-0 shimmer-slide bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+            </motion.div>
+          </div>
+          <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1.5 font-medium tabular-nums">
+            {Math.round(progressPct)}% — hang tight, almost ready to serve...
+          </p>
         </div>
+      </div>
 
-        {/* Smooth Progress Bar */}
-        <div className="w-56 h-2.5 bg-stone-100 dark:bg-stone-800/80 rounded-full overflow-hidden mt-5 border border-stone-200/60 dark:border-stone-700/50">
-          <motion.div
-            animate={{ width: `${progressPct}%` }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-            className="h-full bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-500 rounded-full relative overflow-hidden"
-          >
-            {/* Shimmer on the bar */}
-            <div className="absolute inset-0 shimmer-slide bg-gradient-to-r from-transparent via-white/40 to-transparent" />
-          </motion.div>
-        </div>
-        <p className="text-[10px] text-stone-400 dark:text-stone-500 mt-1.5 font-medium tabular-nums">
-          {Math.round(progressPct)}% — hang tight, almost there...
-        </p>
+      {/* 3 Skeleton Recipe Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <SkeletonCard delayMs={0} />
+        <SkeletonCard delayMs={250} />
+        <SkeletonCard delayMs={500} />
       </div>
     </div>
   );

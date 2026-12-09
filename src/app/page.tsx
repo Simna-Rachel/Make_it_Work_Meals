@@ -12,6 +12,7 @@ import { ErrorCard } from "@/components/ui/ErrorCard";
 import { MealPlanModal } from "@/components/mealplan/MealPlanModal";
 import { CookingBar } from "@/components/ui/CookingBar";
 import { useFavorites } from "@/hooks/useFavorites";
+import { useRecentGenerations, RecentGeneration } from "@/hooks/useRecentGenerations";
 import { Recipe, GenerationFilters } from "@/types/recipe";
 import { generateMockRecipes } from "@/lib/mockRecipes";
 import { Calendar } from "lucide-react";
@@ -37,6 +38,15 @@ function MainContent() {
     clearAllFavorites,
   } = useFavorites();
 
+  const { recentGenerations, addGeneration } = useRecentGenerations();
+
+  const handleSelectRecent = (entry: RecentGeneration) => {
+    setLastFilters(entry.filters);
+    setRecipes(entry.recipes);
+    setErrorMessage(null);
+    setCurrentView("recipes");
+  };
+
   const handleGenerate = async (filters: GenerationFilters) => {
     setLastFilters(filters);
     setIsLoading(true);
@@ -57,6 +67,7 @@ function MainContent() {
 
       if (data.recipes && Array.isArray(data.recipes) && data.recipes.length > 0) {
         setRecipes(data.recipes);
+        addGeneration(filters, data.recipes);
         setCurrentView("recipes");
       } else {
         throw new Error("No recipes were returned from the server. Please try again.");
@@ -84,6 +95,7 @@ function MainContent() {
     setLastFilters(fallbackFilters);
     const mocks = generateMockRecipes(fallbackFilters);
     setRecipes(mocks);
+    addGeneration(fallbackFilters, mocks);
     setErrorMessage(null);
     setCurrentView("recipes");
   };
@@ -102,9 +114,16 @@ function MainContent() {
             currentView={currentView}
             onNavigate={(view) => {
               setErrorMessage(null);
+              if (view === "recipes" && recipes.length === 0 && recentGenerations.length > 0) {
+                handleSelectRecent(recentGenerations[0]);
+                return;
+              }
               setCurrentView(view);
             }}
             favoritesCount={favorites.length}
+            recentGenerations={recentGenerations}
+            onSelectRecent={handleSelectRecent}
+            hasActiveRecipes={recipes.length > 0}
           />
 
           {/* Extra bottom padding so CookingBar never covers content */}
@@ -124,20 +143,46 @@ function MainContent() {
                 <RecipeForm
                   onGenerate={handleGenerate}
                   isGenerating={isLoading}
+                  restoredFilters={lastFilters}
                 />
-                {lastFilters && lastFilters.ingredients.length > 0 && (
-                  <div className="max-w-3xl mx-auto px-4 pb-4 -mt-2">
-                    <div className="flex items-center justify-center">
-                      <button
-                        onClick={() => setShowMealPlan(true)}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-stone-900 hover:bg-stone-800 dark:bg-stone-800 dark:hover:bg-stone-700 dark:border dark:border-stone-700 text-white font-bold text-sm transition-all active:scale-95 shadow-lg shadow-stone-900/20 cursor-pointer"
-                      >
-                        <Calendar className="w-4 h-4 text-orange-400" />
-                        <span>📅 Generate Weekly Meal Plan</span>
-                      </button>
+                {(() => {
+                  const canGenerateMealPlan =
+                    recipes.length > 0 &&
+                    Boolean(lastFilters && lastFilters.ingredients.length > 0);
+                  return (
+                    <div className="max-w-3xl mx-auto px-4 pb-6 -mt-2 print-hide">
+                      <div className="flex flex-col items-center justify-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={!canGenerateMealPlan}
+                          onClick={() => canGenerateMealPlan && setShowMealPlan(true)}
+                          title={
+                            canGenerateMealPlan
+                              ? "Create a weekly meal plan from your recipes"
+                              : "Generate some recipes first"
+                          }
+                          className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm transition-all ${
+                            canGenerateMealPlan
+                              ? "bg-stone-900 hover:bg-stone-800 dark:bg-stone-800 dark:hover:bg-stone-700 dark:border dark:border-stone-700 text-white active:scale-95 shadow-lg shadow-stone-900/20 cursor-pointer"
+                              : "bg-stone-200/90 dark:bg-stone-800/70 text-stone-500 dark:text-stone-400 border border-stone-300/70 dark:border-stone-700/60 cursor-not-allowed"
+                          }`}
+                        >
+                          <Calendar
+                            className={`w-4 h-4 ${
+                              canGenerateMealPlan ? "text-orange-400" : "text-stone-400 dark:text-stone-500"
+                            }`}
+                          />
+                          <span>📅 Generate Weekly Meal Plan</span>
+                        </button>
+                        {!canGenerateMealPlan && (
+                          <p className="text-xs text-stone-500 dark:text-stone-400">
+                            Generate some recipes first to unlock your weekly meal plan.
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             )}
 
@@ -151,7 +196,7 @@ function MainContent() {
                   onToggleFavorite={toggleFavorite}
                   isGenerating={isLoading}
                 />
-                <div className="max-w-6xl mx-auto px-4 pb-6 -mt-2">
+                <div className="max-w-6xl mx-auto px-4 pb-6 -mt-2 print-hide">
                   <div className="flex items-center justify-center">
                     <button
                       onClick={() => setShowMealPlan(true)}
@@ -170,7 +215,15 @@ function MainContent() {
                 favorites={favorites}
                 onRemoveFavorite={removeFavorite}
                 onToggleFavorite={toggleFavorite}
-                onBackToApp={() => setCurrentView(recipes.length > 0 ? "recipes" : "form")}
+                onBackToApp={() => {
+                  if (recipes.length > 0) {
+                    setCurrentView("recipes");
+                  } else if (recentGenerations.length > 0) {
+                    handleSelectRecent(recentGenerations[0]);
+                  } else {
+                    setCurrentView("form");
+                  }
+                }}
                 onClearAll={clearAllFavorites}
               />
             )}

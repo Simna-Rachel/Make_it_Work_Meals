@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ProduceSvg, ProduceType } from "./ProduceSvg";
 
@@ -118,13 +118,35 @@ const GARNISHES = [
 ];
 
 export function FallingProduce({ isReplaying }: { isReplaying?: boolean }) {
-  const [clickedItem, setClickedItem] = useState<string | null>(null);
+  const [bouncingIds, setBouncingIds] = useState<Record<string, boolean>>({});
+  const [hasLanded, setHasLanded] = useState(false);
+  const timersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  useEffect(() => {
+    setHasLanded(false);
+    const landedTimer = setTimeout(() => setHasLanded(true), 2000);
+    return () => clearTimeout(landedTimer);
+  }, [isReplaying]);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      Object.values(timers).forEach(clearTimeout);
+    };
+  }, []);
 
   const handleHop = (id: string) => {
-    setClickedItem(id);
-    setTimeout(() => {
-      setClickedItem((prev) => (prev === id ? null : prev));
-    }, 450);
+    if (timersRef.current[id]) {
+      clearTimeout(timersRef.current[id]);
+    }
+    setBouncingIds((prev) => ({ ...prev, [id]: true }));
+    timersRef.current[id] = setTimeout(() => {
+      setBouncingIds((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    }, 380);
   };
 
   return (
@@ -132,8 +154,10 @@ export function FallingProduce({ isReplaying }: { isReplaying?: boolean }) {
       <AnimatePresence mode="wait">
         <div key={isReplaying ? "replay" : "initial"} className="relative w-full h-full flex items-center justify-center">
           {/* Main falling vegetables and fruits */}
-          {PRODUCE_CONFIGS.map((item) => {
-            const isHopping = clickedItem === item.id;
+          {PRODUCE_CONFIGS.map((item, idx) => {
+            const isHopping = !!bouncingIds[item.id];
+            const noDelay = hasLanded || isHopping;
+            const hopRotate = item.rotation + (idx % 2 === 0 ? 18 : -18);
 
             return (
               <motion.div
@@ -146,39 +170,42 @@ export function FallingProduce({ isReplaying }: { isReplaying?: boolean }) {
                   scale: 0.7,
                 }}
                 animate={{
-                  y: isHopping ? item.targetY - 26 : item.targetY,
+                  y: isHopping ? item.targetY - 30 : item.targetY,
                   x: item.targetX,
                   opacity: 1,
-                  rotate: isHopping ? item.rotation + 15 : item.rotation,
-                  scale: isHopping ? item.scale * 1.15 : item.scale,
+                  rotate: isHopping ? hopRotate : item.rotation,
+                  scale: isHopping ? item.scale * 1.18 : item.scale,
                 }}
                 transition={{
                   y: {
                     type: "spring",
-                    stiffness: 110,
-                    damping: 12,
+                    stiffness: noDelay ? 380 : 110,
+                    damping: noDelay ? 14 : 12,
                     mass: 0.85,
-                    delay: item.dropDelay,
+                    delay: noDelay ? 0 : item.dropDelay,
                   },
                   x: {
                     type: "spring",
-                    stiffness: 90,
+                    stiffness: noDelay ? 300 : 90,
                     damping: 14,
-                    delay: item.dropDelay,
+                    delay: noDelay ? 0 : item.dropDelay,
                   },
                   rotate: {
                     type: "spring",
-                    stiffness: 100,
-                    damping: 11,
-                    delay: item.dropDelay,
+                    stiffness: noDelay ? 320 : 100,
+                    damping: noDelay ? 12 : 11,
+                    delay: noDelay ? 0 : item.dropDelay,
                   },
-                  opacity: { duration: 0.25, delay: item.dropDelay },
-                  scale: { duration: 0.2 },
+                  opacity: { duration: 0.25, delay: noDelay ? 0 : item.dropDelay },
+                  scale: { type: "spring", stiffness: 400, damping: 16 },
                 }}
                 whileHover={{
                   scale: item.scale * 1.12,
-                  rotate: item.rotation + 5,
+                  rotate: item.rotation + (idx % 2 === 0 ? 6 : -6),
                   cursor: "pointer",
+                }}
+                whileTap={{
+                  scale: item.scale * 0.9,
                 }}
                 onClick={() => handleHop(item.id)}
                 title={`Click to bounce ${item.name}!`}

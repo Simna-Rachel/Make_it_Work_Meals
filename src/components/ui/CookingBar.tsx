@@ -13,8 +13,10 @@ import {
   Clock,
   Minus,
   Plus,
+  MessageCircleQuestion,
 } from "lucide-react";
 import { useCooking, formatTimer } from "@/context/CookingContext";
+import { RecipeAssistant } from "@/components/recipe/RecipeAssistant";
 
 export function CookingBar() {
   const {
@@ -28,6 +30,7 @@ export function CookingBar() {
   } = useCooking();
 
   const [expanded, setExpanded] = useState(false);
+  const [showAssistant, setShowAssistant] = useState(false);
   const [activeTab, setActiveTab] = useState<"steps" | "ingredients">("steps");
 
   if (!session) return null;
@@ -46,6 +49,32 @@ export function CookingBar() {
       className="fixed bottom-0 left-0 right-0 z-50 flex flex-col shadow-2xl print-hide"
       style={{ filter: "drop-shadow(0 -4px 24px rgba(0,0,0,0.18))" }}
     >
+      {/* ─── Floating Cooking Assistant Chat Panel (kept mounted to preserve session history) ─── */}
+      <div
+        className={`${
+          showAssistant ? "block" : "hidden"
+        } fixed bottom-20 right-3 sm:right-5 w-[calc(100vw-1.5rem)] max-w-md z-50 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl p-4 max-h-[70vh] overflow-y-auto`}
+      >
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+            Cooking Mode Assistant
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowAssistant(false)}
+            className="p-1 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 cursor-pointer"
+            title="Minimize assistant"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <RecipeAssistant
+          key={recipe.id}
+          recipe={recipe}
+          servings={recipe.servings || 2}
+        />
+      </div>
+
       {/* ─── Expanded Panel ───────────────────────────────────────── */}
       {expanded && (
         <div className="bg-stone-950 text-white border-t border-stone-800 max-h-[55vh] overflow-y-auto">
@@ -232,6 +261,21 @@ export function CookingBar() {
           >
             {isTimerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{isTimerRunning ? "Pause" : "Start"}</span>
+          </button>
+
+          {/* Ask while cooking */}
+          <button
+            type="button"
+            onClick={() => setShowAssistant((prev) => !prev)}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+              showAssistant
+                ? "bg-orange-500 text-white"
+                : "bg-stone-800 hover:bg-stone-700 text-orange-300 hover:text-orange-200 border border-stone-700"
+            }`}
+            title="Ask AI assistant while cooking"
+          >
+            <MessageCircleQuestion className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">Ask while cooking</span>
           </button>
 
           {/* Reset timer */}

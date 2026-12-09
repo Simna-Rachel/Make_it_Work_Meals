@@ -169,15 +169,15 @@ body {
 
 @media print {
   @page {
-    margin: 1.6cm;
+    margin: 1.8cm;
     size: auto;
   }
 
   body {
     background: #ffffff !important;
-    color: #111827 !important;
+    color: #1c1917 !important;
     font-size: 11pt !important;
-    line-height: 1.5 !important;
+    line-height: 1.6 !important;
     overflow: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
@@ -187,9 +187,18 @@ body {
   header,
   footer,
   aside,
+  button,
+  input,
+  textarea,
+  select,
   .print-hide,
   .no-print {
     display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
   }
 
   .print-only {
