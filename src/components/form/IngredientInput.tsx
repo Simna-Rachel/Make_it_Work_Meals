@@ -39,6 +39,30 @@ const PRESETS = [
     name: "🍚 Cozy Veggie Fried Rice",
     items: ["Rice", "Carrots", "Soy Sauce", "Eggs", "Garlic", "Green Onions"],
   },
+  {
+    name: "🥡 Simple Stir Fry",
+    items: ["Chicken", "Broccoli", "Garlic", "Soy Sauce", "Ginger", "Rice"],
+  },
+  {
+    name: "🍅 Tomato Egg Rice",
+    items: ["Eggs", "Tomatoes", "Rice", "Garlic", "Green Onions", "Soy Sauce"],
+  },
+  {
+    name: "🍛 Chickpea Curry Night",
+    items: ["Chickpeas", "Tomatoes", "Onions", "Garlic", "Coconut Milk", "Cumin"],
+  },
+  {
+    name: "🌮 Loaded Tacos / Nachos",
+    items: ["Black Beans", "Corn", "Bell Pepper", "Onions", "Cheese", "Lime"],
+  },
+  {
+    name: "🍄 Creamy Mushroom Pasta",
+    items: ["Pasta", "Mushrooms", "Garlic", "Butter", "Cream", "Parmesan"],
+  },
+  {
+    name: "🍋 Lemon Herb Chicken",
+    items: ["Chicken", "Lemon", "Garlic", "Olive Oil", "Potatoes", "Rosemary"],
+  },
 ];
 
 export function IngredientInput({ ingredients, onChange }: IngredientInputProps) {

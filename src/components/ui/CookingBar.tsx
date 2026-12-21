@@ -40,6 +40,7 @@ export function CookingBar() {
   const stepsCompleted = Object.values(completedSteps).filter(Boolean).length;
   const totalSteps = recipe.instructions.length;
   const progressPct = totalSteps > 0 ? Math.round((stepsCompleted / totalSteps) * 100) : 0;
+  const nextStepIdx = recipe.instructions.findIndex((_, i) => !completedSteps[i]);
 
   const timerPct = timerInitial > 0 ? Math.round(((timerInitial - timerSeconds) / timerInitial) * 100) : 0;
   const isFinished = timerSeconds === 0;
@@ -98,36 +99,57 @@ export function CookingBar() {
           </div>
 
           <div className="p-4 space-y-2">
-            {activeTab === "steps" &&
-              recipe.instructions.map((step, idx) => {
-                const done = !!completedSteps[idx];
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => toggleStep(idx)}
-                    className={`w-full flex items-start gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                      done
-                        ? "bg-emerald-900/30 border-emerald-800/50"
-                        : "bg-stone-900 border-stone-800 hover:border-orange-700/50"
-                    }`}
-                  >
-                    <div
-                      className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5 ${
-                        done ? "bg-emerald-600" : "bg-orange-900 text-orange-400"
+            {activeTab === "steps" && (
+              <>
+                <p className="text-[11px] text-stone-400 pb-1">
+                  Tap any step to mark it done — complete them in any order.
+                </p>
+                {recipe.instructions.map((step, idx) => {
+                  const done = !!completedSteps[idx];
+                  const isNext = !done && idx === nextStepIdx;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => toggleStep(idx)}
+                      className={`w-full flex items-start gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        done
+                          ? "bg-emerald-900/30 border-emerald-800/50"
+                          : isNext
+                          ? "bg-orange-950/30 border-orange-500/45 hover:border-orange-400"
+                          : "bg-stone-900 border-stone-800 hover:border-orange-700/50"
                       }`}
                     >
-                      {done ? <CheckCircle2 className="w-3.5 h-3.5 text-white" /> : idx + 1}
-                    </div>
-                    <p
-                      className={`text-xs leading-relaxed ${
-                        done ? "line-through text-stone-500" : "text-stone-200"
-                      }`}
-                    >
-                      {step}
-                    </p>
-                  </button>
-                );
-              })}
+                      <div
+                        className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5 ${
+                          done
+                            ? "bg-emerald-600"
+                            : isNext
+                            ? "bg-orange-500 text-white"
+                            : "bg-orange-900 text-orange-400"
+                        }`}
+                      >
+                        {done ? <CheckCircle2 className="w-3.5 h-3.5 text-white" /> : idx + 1}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        {isNext && (
+                          <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-orange-400 mb-0.5">
+                            Up next
+                          </span>
+                        )}
+                        <p
+                          className={`text-xs leading-relaxed ${
+                            done ? "line-through text-stone-500" : "text-stone-200"
+                          }`}
+                        >
+                          {step}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </>
+            )}
 
             {activeTab === "ingredients" &&
               recipe.ingredients.map((ing, idx) => {

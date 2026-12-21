@@ -14,11 +14,17 @@ import {
   ChefHat,
   RotateCcw,
   MessageCircleQuestion,
+  GlassWater,
+  Loader2,
+  ArrowUpRight,
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { useCooking } from "@/context/CookingContext";
 import { scaleIngredient } from "@/lib/scaleIngredient";
 import { RecipeAssistant } from "@/components/recipe/RecipeAssistant";
+import { DrinkRecipe } from "@/types/drink";
+import { DrinkDetailModal } from "@/components/drinks/DrinkDetailModal";
+import { useDrinkFavorites } from "@/hooks/useDrinkFavorites";
 
 interface RecipeDetailModalProps {
   recipe: Recipe | null;
@@ -35,7 +41,7 @@ export function RecipeDetailModal({
   isFavorite,
   onToggleFavorite,
 }: RecipeDetailModalProps) {
-  const { session, startCooking } = useCooking();
+  const { session, startCooking, toggleStep: toggleSessionStep, toggleIngredient: toggleSessionIngredient } = useCooking();
 
   const [checkedIngredients, setCheckedIngredients] = useState<Record<number, boolean>>({});
   const [completedSteps, setCompletedSteps] = useState<Record<number, boolean>>({});
@@ -43,9 +49,22 @@ export function RecipeDetailModal({
   const [servings, setServings] = useState<number>(recipe?.servings || 2);
   const [startedCooking, setStartedCooking] = useState(false);
 
+  // Drink pairing state
+  const { isDrinkFavorite, toggleDrinkFavorite } = useDrinkFavorites();
+  const [showPairingPanel, setShowPairingPanel] = useState(false);
+  const [pairingPref, setPairingPref] = useState<"Any" | "Juice" | "Refreshing" | "Creamy">("Any");
+  const [pairedDrinks, setPairedDrinks] = useState<DrinkRecipe[]>([]);
+  const [isPairingLoading, setIsPairingLoading] = useState(false);
+  const [pairingError, setPairingError] = useState<string | null>(null);
+  const [selectedPairedDrink, setSelectedPairedDrink] = useState<DrinkRecipe | null>(null);
+
   useEffect(() => {
     if (recipe) {
       setServings(recipe.servings || 2);
+      setShowPairingPanel(false);
+      setPairedDrinks([]);
+      setPairingError(null);
+      setSelectedPairedDrink(null);
       // If this recipe is already the active session, pull its progress
       if (session?.recipe.id === recipe.id) {
         setCheckedIngredients(session.checkedIngredients);
@@ -80,12 +99,27 @@ export function RecipeDetailModal({
 
   const isActiveSession = session?.recipe.id === recipe.id;
 
+  const activeCheckedIngredients = isActiveSession
+    ? session.checkedIngredients
+    : checkedIngredients;
+  const activeCompletedSteps = isActiveSession
+    ? session.completedSteps
+    : completedSteps;
+
   const toggleIngredient = (idx: number) => {
-    setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }));
+    if (isActiveSession) {
+      toggleSessionIngredient(idx);
+    } else {
+      setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }));
+    }
   };
 
   const toggleStep = (idx: number) => {
-    setCompletedSteps((prev) => ({ ...prev, [idx]: !prev[idx] }));
+    if (isActiveSession) {
+      toggleSessionStep(idx);
+    } else {
+      setCompletedSteps((prev) => ({ ...prev, [idx]: !prev[idx] }));
+    }
   };
 
   const handleFavorite = () => {
@@ -105,7 +139,8 @@ export function RecipeDetailModal({
     scaleIngredient(ing, servings, baseServings)
   );
   const isScaled = servings !== baseServings;
-  const stepsCompleted = Object.values(completedSteps).filter(Boolean).length;
+  const stepsCompleted = Object.values(activeCompletedSteps).filter(Boolean).length;
+  const nextStepIdx = recipe.instructions.findIndex((_, i) => !activeCompletedSteps[i]);
 
   const handleCopy = () => {
     const text = `${recipe.title}\n\n${recipe.description}\n\nServings: ${servings} | Time: Prep ${recipe.prepTime}m, Cook ${recipe.cookTime}m | Difficulty: ${recipe.difficulty} | Calories: ${recipe.approximateCalories} kcal | Protein: ${recipe.approximateProtein}\n\nINGREDIENTS:\n${scaledIngredients
@@ -126,6 +161,30 @@ export function RecipeDetailModal({
   const handleStartCooking = () => {
     startCooking(recipe);
     setStartedCooking(true);
+  };
+
+  const handleSuggestDrink = async (prefOverride?: "Any" | "Juice" | "Refreshing" | "Creamy") => {
+    const activePref = prefOverride || pairingPref;
+    setIsPairingLoading(true);
+    setPairingError(null);
+    try {
+      const res = await fetch("/api/pair-drink", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recipe, preference: activePref }),
+      });
+      const data = await res.json();
+      if (!res.ok || !Array.isArray(data?.drinks)) {
+        throw new Error(data?.error || "Could not suggest a drink right now.");
+      }
+      setPairedDrinks(data.drinks);
+    } catch (err: unknown) {
+      setPairingError(
+        err instanceof Error ? err.message : "Failed to suggest drink pairings."
+      );
+    } finally {
+      setIsPairingLoading(false);
+    }
   };
 
   return (
@@ -352,7 +411,7 @@ export function RecipeDetailModal({
                 <h3 className="text-base font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
                   <span>Ingredients</span>
                   <span className="text-xs font-normal text-stone-600 dark:text-stone-400">
-                    ({Object.values(checkedIngredients).filter(Boolean).length}/{recipe.ingredients.length} ready)
+                    ({Object.values(activeCheckedIngredients).filter(Boolean).length}/{recipe.ingredients.length} ready)
                   </span>
                 </h3>
                 <div className="flex items-center gap-2 text-xs font-semibold text-stone-600 dark:text-stone-400">
@@ -387,7 +446,7 @@ export function RecipeDetailModal({
 
               <div className="space-y-2">
                 {scaledIngredients.map((ing, idx) => {
-                  const isChecked = checkedIngredients[idx];
+                  const isChecked = activeCheckedIngredients[idx];
                   return (
                     <div
                       key={idx}
@@ -424,7 +483,8 @@ export function RecipeDetailModal({
 
               <div className="space-y-3">
                 {recipe.instructions.map((step, idx) => {
-                  const isDone = completedSteps[idx];
+                  const isDone = !!activeCompletedSteps[idx];
+                  const isNext = !isDone && idx === nextStepIdx;
                   return (
                     <div
                       key={idx}
@@ -432,27 +492,141 @@ export function RecipeDetailModal({
                       className={`flex items-start gap-3.5 p-4 rounded-2xl border transition-all cursor-pointer select-none ${
                         isDone
                           ? "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/40 text-stone-400 dark:text-stone-500"
+                          : isNext
+                          ? "bg-orange-50/40 dark:bg-orange-950/20 border-orange-300/80 dark:border-orange-700/60 hover:border-orange-400 dark:hover:border-orange-600"
                           : "bg-white dark:bg-stone-900 border-stone-200/90 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700"
                       }`}
                     >
                       <div
                         className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
-                          isDone ? "bg-emerald-600 text-white" : "bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300"
+                          isDone
+                            ? "bg-emerald-600 text-white"
+                            : isNext
+                            ? "bg-orange-500 text-white"
+                            : "bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300"
                         }`}
                       >
                         {isDone ? <CheckCircle2 className="w-4 h-4" /> : idx + 1}
                       </div>
-                      <p
-                        className={`text-xs sm:text-sm leading-relaxed ${
-                          isDone ? "line-through text-stone-400 dark:text-stone-500" : "text-stone-800 dark:text-stone-200 font-medium"
-                        }`}
-                      >
-                        {step}
-                      </p>
+                      <div className="flex-1 min-w-0">
+                        {isNext && (
+                          <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400 mb-0.5">
+                            Up next
+                          </span>
+                        )}
+                        <p
+                          className={`text-xs sm:text-sm leading-relaxed ${
+                            isDone ? "line-through text-stone-400 dark:text-stone-500" : "text-stone-800 dark:text-stone-200 font-medium"
+                          }`}
+                        >
+                          {step}
+                        </p>
+                      </div>
                     </div>
                   );
                 })}
               </div>
+            </div>
+
+            {/* Pair Drink with Meal Section */}
+            <div className="pt-2 border-t border-stone-100 dark:border-stone-800 print-hide space-y-3">
+              {!showPairingPanel ? (
+                <button
+                  type="button"
+                  onClick={() => setShowPairingPanel(true)}
+                  className="w-full py-3 px-4 rounded-2xl bg-teal-50 dark:bg-teal-950/30 hover:bg-teal-100/80 dark:hover:bg-teal-950/50 border border-teal-200 dark:border-teal-800/60 text-teal-800 dark:text-teal-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                  <GlassWater className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                  <span>Suggest a drink that goes with this</span>
+                </button>
+              ) : (
+                <div className="p-4 rounded-2xl bg-teal-50/60 dark:bg-teal-950/20 border border-teal-200/80 dark:border-teal-800/50 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <GlassWater className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                      <h4 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                        Drink Pairing Suggestions
+                      </h4>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowPairingPanel(false)}
+                      className="text-xs text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 cursor-pointer"
+                    >
+                      Hide
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(["Any", "Juice", "Refreshing", "Creamy"] as const).map((pref) => (
+                      <button
+                        key={pref}
+                        type="button"
+                        onClick={() => setPairingPref(pref)}
+                        className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                          pairingPref === pref
+                            ? "bg-teal-600 border-teal-600 text-white"
+                            : "bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300"
+                        }`}
+                      >
+                        {pref}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      disabled={isPairingLoading}
+                      onClick={() => handleSuggestDrink()}
+                      className="ml-auto px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {isPairingLoading ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Pairing...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>{pairedDrinks.length > 0 ? "Refresh" : "Suggest Drinks"}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {pairingError && (
+                    <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">
+                      {pairingError}
+                    </p>
+                  )}
+
+                  {pairedDrinks.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                      {pairedDrinks.map((drink) => (
+                        <div
+                          key={drink.id}
+                          onClick={() => setSelectedPairedDrink(drink)}
+                          className="p-3 rounded-xl bg-white dark:bg-stone-900 border border-teal-200/70 dark:border-teal-800/50 hover:border-teal-400 transition-all cursor-pointer space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-stone-900 dark:text-stone-100 line-clamp-1">
+                              {drink.title}
+                            </span>
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 shrink-0">
+                              {drink.drinkType}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                            {drink.description}
+                          </p>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-600 dark:text-teal-400">
+                            <span>View full drink recipe</span>
+                            <ArrowUpRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Recipe AI Assistant Section */}
@@ -495,6 +669,14 @@ export function RecipeDetailModal({
           </div>
         </div>
       </div>
+
+      <DrinkDetailModal
+        drink={selectedPairedDrink}
+        isOpen={!!selectedPairedDrink}
+        onClose={() => setSelectedPairedDrink(null)}
+        isFavorite={selectedPairedDrink ? isDrinkFavorite(selectedPairedDrink) : false}
+        onToggleFavorite={toggleDrinkFavorite}
+      />
     </>
   );
 }

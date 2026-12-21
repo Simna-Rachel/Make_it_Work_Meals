@@ -1,9 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { DietaryPreference } from "@/types/recipe";
-import { PopularDish, FALLBACK_POPULAR_DISHES } from "@/lib/geminiPopularDishes";
-import { Sparkles, ArrowRight, Utensils } from "lucide-react";
+import {
+  PopularDish,
+  FALLBACK_POPULAR_DISHES,
+  getShuffledFallbackDishes,
+} from "@/lib/geminiPopularDishes";
+import { Sparkles, ArrowRight, Flame, RefreshCw } from "lucide-react";
 
 interface PopularDishesProps {
   dietary: DietaryPreference[];
@@ -16,77 +20,78 @@ export function PopularDishes({
   isGenerating = false,
   onSelectDish,
 }: PopularDishesProps) {
-  const [dishes, setDishes] = useState<PopularDish[]>(FALLBACK_POPULAR_DISHES);
+  // Use a deterministic initial slice for SSR + hydration, then randomize/fetch on mount.
+  const [dishes, setDishes] = useState<PopularDish[]>(() =>
+    FALLBACK_POPULAR_DISHES.slice(0, 6)
+  );
   const [isLoading, setIsLoading] = useState(false);
 
   const dietaryKey = dietary.filter((d) => d !== "None").sort().join(",");
 
-  useEffect(() => {
-    let cancelled = false;
-    const cacheKey = `miw-popular-dishes:${dietaryKey || "all"}`;
-
+  const fetchFreshDishes = useCallback(async () => {
+    setIsLoading(true);
     try {
-      const cached = window.sessionStorage.getItem(cacheKey);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setDishes(parsed);
-          return;
-        }
+      const res = await fetch("/api/popular-dishes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dietary }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (Array.isArray(data?.dishes) && data.dishes.length > 0) {
+        setDishes(data.dishes);
+      } else {
+        setDishes(getShuffledFallbackDishes(6));
       }
     } catch {
-      // Ignore storage errors
+      setDishes(getShuffledFallbackDishes(6));
+    } finally {
+      setIsLoading(false);
     }
-
-    const loadDishes = async () => {
-      setIsLoading(true);
-      try {
-        const res = await fetch("/api/popular-dishes", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ dietary }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!cancelled && Array.isArray(data?.dishes) && data.dishes.length > 0) {
-          setDishes(data.dishes);
-          try {
-            window.sessionStorage.setItem(cacheKey, JSON.stringify(data.dishes));
-          } catch {
-            // Ignore storage errors
-          }
-        }
-      } catch {
-        // Keep fallback dishes silently
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    };
-
-    loadDishes();
-    return () => {
-      cancelled = true;
-    };
   }, [dietaryKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    fetchFreshDishes();
+  }, [fetchFreshDishes]);
+
+  const getBadgeStyle = (badge: PopularDish["badge"]) => {
+    switch (badge) {
+      case "Trending":
+        return "bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800/60";
+      case "Popular this week":
+        return "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60";
+      case "Regional Gem":
+        return "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60";
+      default:
+        return "";
+    }
+  };
 
   return (
     <div className="w-full max-w-3xl mx-auto px-4 pb-6 print-hide">
       <div className="p-5 sm:p-6 rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-md shadow-orange-950/5 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
             <h3 className="text-base sm:text-lg font-black text-stone-900 dark:text-stone-100 flex items-center gap-2">
-              <Utensils className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-              <span>Need Inspiration? Try Popular Dishes</span>
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-orange-100 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-800/60 text-orange-600 dark:text-orange-400">
+                <Flame className="w-4 h-4" />
+              </span>
+              <span>Fresh Ideas &amp; Trending Dishes</span>
             </h3>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              Click any dish to generate a full recipe tailored to your preferences.
+            <p className="text-xs text-stone-500 dark:text-stone-400 pl-9">
+              A rotating mix of crowd favorites and regional gems — click any dish to cook.
             </p>
           </div>
-          {isLoading && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-600 dark:text-orange-400">
-              <Sparkles className="w-3 h-3 animate-pulse" />
-              <span>Updating...</span>
-            </span>
-          )}
+
+          <button
+            type="button"
+            disabled={isLoading || isGenerating}
+            onClick={fetchFreshDishes}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-100 dark:bg-stone-800 hover:bg-orange-50 dark:hover:bg-orange-950/40 border border-stone-200 dark:border-stone-700 hover:border-orange-300 text-stone-700 dark:text-stone-300 hover:text-orange-700 dark:hover:text-orange-300 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 self-start sm:self-auto shrink-0"
+            title="Load a new set of dish ideas"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-orange-600" : ""}`} />
+            <span>{isLoading ? "Refreshing..." : "Refresh Ideas"}</span>
+          </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -107,7 +112,17 @@ export function PopularDishes({
                     {dish.cuisine}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
+                {dish.badge && (
+                  <span
+                    className={`mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${getBadgeStyle(
+                      dish.badge
+                    )}`}
+                  >
+                    <Sparkles className="w-2.5 h-2.5" />
+                    <span>{dish.badge}</span>
+                  </span>
+                )}
+                <p className="mt-1.5 text-xs text-stone-600 dark:text-stone-400 line-clamp-2 leading-relaxed">
                   {dish.description}
                 </p>
               </div>

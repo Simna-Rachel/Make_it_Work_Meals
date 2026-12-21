@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   fetchPopularDishesFromGemini,
-  FALLBACK_POPULAR_DISHES,
+  getShuffledFallbackDishes,
 } from "@/lib/geminiPopularDishes";
 
 export async function POST(req: NextRequest) {
@@ -11,13 +11,13 @@ export async function POST(req: NextRequest) {
 
     const serverSecretKey = process.env.GEMINI_API_KEY || "";
     if (!serverSecretKey) {
-      return NextResponse.json({ dishes: FALLBACK_POPULAR_DISHES, isFallback: true });
+      return NextResponse.json({ dishes: getShuffledFallbackDishes(6), isFallback: true });
     }
 
     const dishes = await fetchPopularDishesFromGemini(dietary, serverSecretKey);
     return NextResponse.json({ dishes });
   } catch (error) {
     console.warn("Popular dishes generation fell back to defaults:", error);
-    return NextResponse.json({ dishes: FALLBACK_POPULAR_DISHES, isFallback: true });
+    return NextResponse.json({ dishes: getShuffledFallbackDishes(6), isFallback: true });
   }
 }

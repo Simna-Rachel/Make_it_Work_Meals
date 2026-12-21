@@ -14,7 +14,11 @@ import { CookingTimeSelect } from "./CookingTimeSelect";
 import { ServingsCounter } from "./ServingsCounter";
 import { StrictModeToggle } from "./StrictModeToggle";
 import { PopularDishes } from "./PopularDishes";
-import { Sparkles, UtensilsCrossed, ChefHat, AlertCircle, Dices, RotateCcw, FileText } from "lucide-react";
+import { SpinTheGlobe } from "./SpinTheGlobe";
+import { SmartSuggestions } from "./SmartSuggestions";
+import { HowToUseModal } from "./HowToUseModal";
+import { WorldRegion } from "@/lib/worldCuisines";
+import { Sparkles, UtensilsCrossed, ChefHat, AlertCircle, Dices, RotateCcw, FileText, Globe2, HelpCircle } from "lucide-react";
 
 interface RecipeFormProps {
   onGenerate: (filters: GenerationFilters) => void;
@@ -89,6 +93,8 @@ export function RecipeForm({
   );
   const [validationError, setValidationError] = useState<string | null>(null);
   const [prefsRestored, setPrefsRestored] = useState(false);
+  const [lastSpunRegion, setLastSpunRegion] = useState<WorldRegion | null>(null);
+  const [showHelp, setShowHelp] = useState(false);
   const hasLoadedPrefsRef = useRef(false);
 
   // Sync when restoredFilters changes (e.g. picking a Recent generation then editing)
@@ -259,8 +265,8 @@ export function RecipeForm({
           Everything starts blank. Add your available ingredients and select optional preferences, or tap <span className="font-semibold text-orange-700 dark:text-orange-400">Randomize</span> for a surprise setup.
         </p>
 
-        {/* Quick Toolbar: Surprise Me / Reset */}
-        <div className="pt-2 flex items-center justify-center gap-2.5">
+        {/* Quick Toolbar: Surprise Me / Explore Globe / Clear / Help */}
+        <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
           <button
             type="button"
             onClick={handleRandomizeOptions}
@@ -269,6 +275,20 @@ export function RecipeForm({
           >
             <Dices className="w-4 h-4 text-orange-600 dark:text-orange-400" />
             <span>🎲 Randomize Options</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              document
+                .getElementById("spin-the-globe")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-200 dark:border-sky-800/60 text-sky-800 dark:text-sky-200 text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer"
+            title="Jump to Spin the Globe & explore world cuisines"
+          >
+            <Globe2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+            <span>Explore World Cuisines</span>
           </button>
 
           <button
@@ -283,6 +303,16 @@ export function RecipeForm({
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Clear All</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowHelp(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-100/90 dark:bg-stone-800/70 hover:bg-stone-200/80 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 text-xs font-bold transition-all active:scale-95 cursor-pointer"
+            title="Quick guide on how to use Make It Work"
+          >
+            <HelpCircle className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
+            <span>How to use</span>
           </button>
         </div>
 
@@ -381,6 +411,46 @@ export function RecipeForm({
       </div>
     </form>
 
+    <SmartSuggestions
+      ingredients={ingredients}
+      dietary={dietary}
+      lastSpunRegion={lastSpunRegion}
+      isGenerating={isGenerating}
+      onSelectSuggestion={(suggestion) => {
+        onGenerate({
+          ingredients: suggestion.ingredients,
+          dietary,
+          cuisine: (suggestion.cuisine as CuisineType) || cuisine || "Any",
+          maxCookingTime,
+          servings: servings > 0 ? servings : 1,
+          strictMode: false,
+          specialNotes: `Create a delicious recipe for "${suggestion.title}". ${specialNotes.trim()}`.trim(),
+        });
+      }}
+    />
+
+    <SpinTheGlobe
+      dietary={dietary}
+      isGenerating={isGenerating}
+      onRegionChange={setLastSpunRegion}
+      onSelectDish={(dish, region) => {
+        setLastSpunRegion(region);
+        const localHint =
+          region.localIngredients?.length > 0
+            ? ` Prefer authentic ${region.name} local ingredients such as ${region.localIngredients.slice(0, 5).join(", ")}.`
+            : "";
+        onGenerate({
+          ingredients: dish.ingredients.length > 0 ? dish.ingredients : [dish.name],
+          dietary,
+          cuisine: region.country as CuisineType,
+          maxCookingTime,
+          servings: servings > 0 ? servings : 1,
+          strictMode: false,
+          specialNotes: `Create an authentic ${region.name} recipe for "${dish.name}".${localHint} ${specialNotes.trim()}`.trim(),
+        });
+      }}
+    />
+
     <PopularDishes
       dietary={dietary}
       isGenerating={isGenerating}
@@ -396,6 +466,7 @@ export function RecipeForm({
         });
       }}
     />
+    <HowToUseModal isOpen={showHelp} onClose={() => setShowHelp(false)} />
   </>
   );
 }
