@@ -45,7 +45,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("miw-theme", theme);
   }, [theme, mounted]);
 
-  const toggleTheme = () => setTheme((t) => (t === "light" ? "dark" : "light"));
+  const toggleTheme = () => {
+    const root = document.documentElement;
+    root.classList.add("theme-transitioning");
+    setTheme((t) => (t === "light" ? "dark" : "light"));
+    window.setTimeout(() => {
+      root.classList.remove("theme-transitioning");
+    }, 550);
+  };
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme, mounted }}>

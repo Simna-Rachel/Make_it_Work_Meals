@@ -184,7 +184,7 @@ export function SpinTheGlobe({
   );
 
   return (
-    <div id="spin-the-globe" className="w-full max-w-3xl mx-auto px-4 pb-6 scroll-mt-20 print-hide">
+    <div id="spin-the-globe" className="w-full max-w-3xl lg:max-w-[52rem] mx-auto px-4 pb-6 scroll-mt-20 print-hide">
       <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[var(--card-bg)] via-[var(--card-bg)] to-amber-50/50 dark:to-orange-950/20 border border-[var(--card-border)] shadow-md shadow-orange-950/5 space-y-5">
         {/* Title + Spin Mode Switcher */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

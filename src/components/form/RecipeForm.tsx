@@ -18,12 +18,13 @@ import { SpinTheGlobe } from "./SpinTheGlobe";
 import { SmartSuggestions } from "./SmartSuggestions";
 import { HowToUseModal } from "./HowToUseModal";
 import { WorldRegion } from "@/lib/worldCuisines";
-import { Sparkles, UtensilsCrossed, ChefHat, AlertCircle, Dices, RotateCcw, FileText, Globe2, HelpCircle } from "lucide-react";
+import { Sparkles, UtensilsCrossed, ChefHat, AlertCircle, Dices, RotateCcw, FileText, Globe2, HelpCircle, Calendar } from "lucide-react";
 
 interface RecipeFormProps {
   onGenerate: (filters: GenerationFilters) => void;
   isGenerating?: boolean;
   restoredFilters?: GenerationFilters | null;
+  onOpenMealPlan?: (filters: GenerationFilters) => void;
 }
 
 const SAMPLE_INGREDIENT_POOLS = [
@@ -65,6 +66,7 @@ export function RecipeForm({
   onGenerate,
   isGenerating = false,
   restoredFilters = null,
+  onOpenMealPlan,
 }: RecipeFormProps) {
   // Initial state: servings defaults to 1 as requested
   const [ingredients, setIngredients] = useState<string[]>(
@@ -237,6 +239,27 @@ export function RecipeForm({
     });
   };
 
+  const handleMealPlanClick = () => {
+    if (!onOpenMealPlan) return;
+
+    if (ingredients.length === 0) {
+      setValidationError("Please add at least 1 ingredient first to generate a weekly meal plan!");
+      setTimeout(() => setValidationError(null), 3500);
+      return;
+    }
+
+    setValidationError(null);
+    onOpenMealPlan({
+      ingredients,
+      dietary,
+      cuisine: cuisine || "Any",
+      maxCookingTime: maxCookingTime,
+      servings: servings > 0 ? servings : 1,
+      strictMode,
+      specialNotes: specialNotes.trim(),
+    });
+  };
+
   const hasAnySelected =
     ingredients.length > 0 ||
     dietary.length > 0 ||
@@ -250,7 +273,7 @@ export function RecipeForm({
     <>
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-3xl mx-auto px-4 py-6 sm:py-8 space-y-6"
+        className="w-full max-w-3xl lg:max-w-[52rem] mx-auto px-4 py-6 sm:py-8 space-y-6"
       >
       {/* Intro Header */}
       <div className="text-center space-y-2 mb-2">
@@ -392,8 +415,8 @@ export function RecipeForm({
           </div>
         )}
 
-        {/* Submit CTA */}
-        <div className="pt-3">
+        {/* Submit CTA & Weekly Meal Plan */}
+        <div className="pt-3 space-y-3">
           <button
             type="submit"
             disabled={isGenerating}
@@ -404,9 +427,29 @@ export function RecipeForm({
             <UtensilsCrossed className="w-5 h-5 text-orange-200 group-hover:rotate-12 transition-transform duration-300" />
           </button>
 
-          <p className="text-center text-[11px] text-stone-500 dark:text-stone-400 mt-2.5">
-            Varied cooking methods, textures & flavor profiles every generation.
+          <p className="text-center text-[11px] text-stone-500 dark:text-stone-400">
+            Varied cooking methods, textures &amp; flavor profiles every generation.
           </p>
+
+          {onOpenMealPlan && (
+            <div className="pt-2 border-t border-stone-100 dark:border-stone-800/80 flex flex-col items-center justify-center gap-1.5">
+              <button
+                type="button"
+                disabled={isGenerating}
+                onClick={handleMealPlanClick}
+                title="Create a weekly meal plan using your added ingredients & preferences"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition-all bg-stone-900 hover:bg-stone-800 dark:bg-stone-800 dark:hover:bg-stone-700 border border-stone-800 dark:border-stone-600 text-white active:scale-[0.99] shadow-md shadow-stone-900/15 cursor-pointer disabled:opacity-60"
+              >
+                <Calendar className="w-4 h-4 text-orange-400" />
+                <span>Generate Weekly Meal Plan</span>
+              </button>
+              <p className="text-[11px] text-stone-500 dark:text-stone-400 text-center">
+                {ingredients.length > 0
+                  ? "Plan a full week of meals using your added ingredients & preferences."
+                  : "Add ingredients above, then generate a 5 or 7-day meal plan."}
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </form>

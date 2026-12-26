@@ -30,8 +30,8 @@ export async function askRecipeAssistant(params: {
   );
 
   const systemPrompt = [
-    "You are a friendly, practical culinary AI assistant embedded in a recipe detail view.",
-    "Answer the user's questions specifically based on the recipe below. Be concise, clear, and actionable.",
+    "You are a friendly, practical culinary AI assistant embedded in a recipe view.",
+    "Answer the user's questions specifically based on the recipe below. Be concise, clear, and actionable (keep replies under 120 words unless asked for more detail).",
     "You can help with ingredient substitutions (respecting any dietary tags), adjusting spice/sweetness/flavor, clarifying cooking steps, timing or equipment alternatives, and storage/reheating tips.",
     "If the user asks something completely unrelated to cooking or this recipe, politely guide them back to questions about the recipe.",
     "",
@@ -69,11 +69,14 @@ export async function askRecipeAssistant(params: {
       },
     ],
     generationConfig: {
-      temperature: 0.7,
+      temperature: 0.65,
       topP: 0.9,
-      maxOutputTokens: 800,
+      maxOutputTokens: 450,
     },
   };
 
-  return callGeminiWithFallback(apiKey, requestBody);
+  return callGeminiWithFallback(apiKey, requestBody, {
+    preferLite: true,
+    timeoutMs: 10000,
+  });
 }

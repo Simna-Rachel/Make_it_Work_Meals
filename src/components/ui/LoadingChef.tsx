@@ -41,34 +41,52 @@ const DROPPING_INGREDIENTS: Array<{
   { type: "onion", startX: 10, endX: -4, delay: 2.75, rotate: -18, size: 22 },
 ];
 
-function DarkCookingPot() {
+function CuteChefScene() {
   return (
-    <div className="relative w-52 h-40 sm:w-56 sm:h-44 mx-auto flex items-end justify-center select-none">
+    <div className="relative w-64 h-48 sm:w-72 sm:h-52 mx-auto flex items-end justify-center select-none">
       {/* Warm Stovetop Burner Glow */}
       <motion.div
         animate={{ opacity: [0.55, 1, 0.55], scaleX: [0.92, 1.08, 0.92] }}
         transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute bottom-1 w-36 h-3.5 rounded-full bg-gradient-to-r from-orange-500/0 via-orange-500/80 to-orange-500/0 blur-sm"
+        className="absolute bottom-1 w-44 h-4 rounded-full bg-gradient-to-r from-orange-500/0 via-orange-500/75 to-orange-500/0 blur-sm"
       />
 
+      {/* Cute Floating Sparkles & Hearts */}
+      {[
+        { left: "16%", top: "24%", delay: 0, symbol: "✦", color: "text-amber-400" },
+        { left: "80%", top: "20%", delay: 0.7, symbol: "♥", color: "text-rose-400" },
+        { left: "24%", top: "52%", delay: 1.3, symbol: "✦", color: "text-orange-400" },
+        { left: "78%", top: "48%", delay: 1.8, symbol: "✦", color: "text-emerald-400" },
+      ].map((p, i) => (
+        <motion.span
+          key={i}
+          style={{ left: p.left, top: p.top }}
+          animate={{ y: [4, -10, 4], opacity: [0.3, 1, 0.3], scale: [0.85, 1.2, 0.85] }}
+          transition={{ duration: 2.2, repeat: Infinity, delay: p.delay, ease: "easeInOut" }}
+          className={`absolute text-sm font-bold pointer-events-none z-30 ${p.color}`}
+        >
+          {p.symbol}
+        </motion.span>
+      ))}
+
       {/* Dropping Vegetables & Ingredients */}
-      <div className="absolute inset-x-0 top-0 bottom-10 flex justify-center pointer-events-none z-10 overflow-hidden">
+      <div className="absolute inset-x-0 top-2 bottom-12 flex justify-center pointer-events-none z-20 overflow-hidden">
         {DROPPING_INGREDIENTS.map((item) => (
           <motion.div
             key={item.type}
-            className="absolute top-0 drop-shadow-[0_4px_8px_rgba(0,0,0,0.45)]"
+            className="absolute top-0 drop-shadow-[0_4px_8px_rgba(0,0,0,0.25)]"
             initial={{ y: -12, x: item.startX, opacity: 0, scale: 0.8, rotate: 0 }}
             animate={{
-              y: [-10, 68, 86],
+              y: [-8, 72, 96],
               x: [item.startX, item.endX, item.endX * 0.45],
               opacity: [0, 1, 1, 0],
               scale: [0.8, 1.02, 0.55],
               rotate: [0, item.rotate, item.rotate * 1.7],
             }}
             transition={{
-              duration: 2.3,
+              duration: 2.2,
               repeat: Infinity,
-              repeatDelay: 1.0,
+              repeatDelay: 0.9,
               delay: item.delay,
               ease: "easeIn",
             }}
@@ -79,16 +97,16 @@ function DarkCookingPot() {
       </div>
 
       {/* Rising Steam Wisps */}
-      <div className="absolute top-2 left-1/2 -translate-x-1/2 flex gap-4 pointer-events-none z-10">
+      <div className="absolute top-12 left-1/2 -translate-x-1/2 flex gap-5 pointer-events-none z-10">
         {[
-          { delay: 0, dur: 2.2, height: "h-8" },
-          { delay: 0.65, dur: 2.6, height: "h-10" },
-          { delay: 1.25, dur: 2.1, height: "h-8" },
+          { delay: 0, dur: 2.1, height: "h-7" },
+          { delay: 0.6, dur: 2.5, height: "h-9" },
+          { delay: 1.2, dur: 2.0, height: "h-7" },
         ].map((steam, idx) => (
           <motion.div
             key={idx}
             animate={{
-              y: [4, -22],
+              y: [4, -20],
               opacity: [0, 0.65, 0],
               scale: [0.85, 1.3],
             }}
@@ -98,16 +116,49 @@ function DarkCookingPot() {
               ease: "easeOut",
               delay: steam.delay,
             }}
-            className={`w-2.5 ${steam.height} rounded-full bg-gradient-to-t from-orange-300/50 via-amber-200/25 to-transparent blur-[2px]`}
+            className={`w-2.5 ${steam.height} rounded-full bg-gradient-to-t from-orange-300/60 via-amber-200/30 to-transparent blur-[2px]`}
           />
         ))}
       </div>
 
+      {/* Cute Kawaii Chef Character standing behind the pot */}
+      <motion.div
+        animate={{ y: [0, -4, 0], rotate: [-1.5, 1.5, -1.5] }}
+        transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute bottom-14 left-1/2 -translate-x-1/2 z-10 pointer-events-none"
+      >
+        <svg width="92" height="96" viewBox="0 0 92 96" fill="none">
+          {/* Puffy White Chef Hat */}
+          <path
+            d="M24 30 C16 28, 16 14, 27 14 C30 5, 42 3, 46 8 C50 3, 62 5, 65 14 C76 14, 76 28, 68 30 Z"
+            fill="#FFFFFF"
+            stroke="#E7E5E4"
+            strokeWidth="2"
+          />
+          <rect x="26" y="28" width="40" height="9" rx="3" fill="#F5F5F4" stroke="#E7E5E4" strokeWidth="1.5" />
+          {/* Chef Head */}
+          <circle cx="46" cy="52" r="20" fill="#FDE6C4" stroke="#F5CBA7" strokeWidth="1.8" />
+          {/* Rosy Cheeks */}
+          <ellipse cx="34" cy="56" rx="4" ry="2.4" fill="#FDA4AF" fillOpacity="0.7" />
+          <ellipse cx="58" cy="56" rx="4" ry="2.4" fill="#FDA4AF" fillOpacity="0.7" />
+          {/* Happy Eyes */}
+          <circle cx="39" cy="50" r="2.5" fill="#292524" />
+          <circle cx="38.2" cy="49.2" r="0.8" fill="#FFFFFF" />
+          <circle cx="53" cy="50" r="2.5" fill="#292524" />
+          <circle cx="52.2" cy="49.2" r="0.8" fill="#FFFFFF" />
+          {/* Cute Smile */}
+          <path d="M41 56 Q46 61 51 56" stroke="#292524" strokeWidth="2" strokeLinecap="round" fill="none" />
+          {/* Little Chef Coat & Scarf */}
+          <path d="M24 76 C24 68, 68 68, 68 76 L72 94 L20 94 Z" fill="#FFFFFF" stroke="#E7E5E4" strokeWidth="1.8" />
+          <path d="M39 70 L46 77 L53 70" fill="#F97316" />
+        </svg>
+      </motion.div>
+
       {/* Stirring Wooden Spoon */}
       <motion.div
-        className="absolute top-9 left-1/2 -translate-x-1/2 origin-bottom pointer-events-none z-10"
-        animate={{ rotate: [-16, 16, -16], x: [-8, 8, -8] }}
-        transition={{ duration: 2.0, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute bottom-14 left-1/2 -translate-x-1/2 origin-bottom pointer-events-none z-20"
+        animate={{ rotate: [-18, 18, -18], x: [-9, 9, -9] }}
+        transition={{ duration: 1.7, repeat: Infinity, ease: "easeInOut" }}
       >
         <svg width="24" height="52" viewBox="0 0 20 44" fill="none" className="drop-shadow-md">
           <rect x="8.5" y="10" width="3" height="32" rx="1.5" fill="#B45309" />
@@ -116,55 +167,46 @@ function DarkCookingPot() {
         </svg>
       </motion.div>
 
-      {/* Main Copper-Rimmed Pot */}
+      {/* Main Smiling Copper-Rimmed Pot */}
       <motion.div
         animate={{ y: [0, -2, 0] }}
-        transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+        transition={{ duration: 2.0, repeat: Infinity, ease: "easeInOut" }}
         className="relative z-20 mb-3 flex items-center justify-center"
       >
         {/* Left Handle */}
-        <div className="w-3.5 h-5 rounded-l-full bg-stone-600 dark:bg-stone-700 -mr-0.5 border border-stone-500 dark:border-stone-600 shadow-sm" />
+        <div className="w-4 h-5 rounded-l-full bg-stone-600 dark:bg-stone-700 -mr-0.5 border border-stone-500 dark:border-stone-600 shadow-sm" />
 
         {/* Pot Vessel */}
-        <div className="relative w-32 h-18 sm:w-36 sm:h-20 rounded-b-3xl rounded-t-sm bg-gradient-to-b from-stone-700 via-stone-800 to-stone-900 dark:from-stone-800 dark:via-stone-900 dark:to-black border-2 border-stone-600/80 dark:border-stone-700/90 shadow-xl dark:shadow-2xl overflow-hidden">
+        <div className="relative w-36 h-18 sm:w-40 sm:h-20 rounded-b-3xl rounded-t-sm bg-gradient-to-b from-stone-700 via-stone-800 to-stone-900 dark:from-stone-800 dark:via-stone-900 dark:to-black border-2 border-stone-600/80 dark:border-stone-700/90 shadow-xl dark:shadow-2xl overflow-hidden">
           {/* Copper Rim */}
-          <div className="h-2 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 dark:from-amber-600 dark:via-orange-500 dark:to-amber-600 border-b border-amber-400/40" />
+          <div className="h-2.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-amber-400 dark:from-amber-600 dark:via-orange-500 dark:to-amber-600 border-b border-amber-300/40" />
 
-          {/* Rich Simmering Broth + Mixing Ingredients */}
-          <div className="relative w-full h-full bg-gradient-to-b from-orange-500/80 via-amber-600/75 to-amber-900/90 dark:from-orange-600/80 dark:via-amber-700/75 dark:to-amber-950/90">
-            {/* Mixing veggie chunks */}
-            <motion.div
-              animate={{ x: [-8, 8, -8], y: [0, -3, 0], rotate: [0, 25, 0] }}
-              transition={{ duration: 1.9, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute top-3 left-5 w-3 h-2.5 rounded-full bg-emerald-400/85 shadow-2xs"
-            />
-            <motion.div
-              animate={{ x: [8, -8, 8], y: [-2, 3, -2], rotate: [0, -25, 0] }}
-              transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
-              className="absolute top-4 right-6 w-3 h-2.5 rounded-full bg-rose-400/85 shadow-2xs"
-            />
-            <motion.div
-              animate={{ x: [-5, 6, -5], y: [1, -3, 1] }}
-              transition={{ duration: 1.7, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
-              className="absolute bottom-5 left-1/2 w-2.5 h-2 rounded-full bg-amber-300/90"
-            />
+          {/* Cute Face on the Pot */}
+          <div className="relative w-full h-full flex items-center justify-center">
+            <div className="flex flex-col items-center gap-1 -mt-1">
+              <div className="flex items-center gap-5">
+                <span className="w-2 h-2 rounded-full bg-amber-200/90" />
+                <span className="w-2 h-2 rounded-full bg-amber-200/90" />
+              </div>
+              <div className="w-4 h-2 border-b-2 border-amber-200/90 rounded-b-full" />
+            </div>
 
             {/* Simmering Bubbles */}
             <motion.div
               animate={{ y: [4, -5, 4], opacity: [0.4, 0.95, 0.4], scale: [0.7, 1.2, 0.7] }}
               transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute top-3 left-12 w-2.5 h-2.5 rounded-full bg-amber-200/80"
+              className="absolute top-3 left-5 w-2.5 h-2.5 rounded-full bg-amber-200/80"
             />
             <motion.div
               animate={{ y: [3, -6, 3], opacity: [0.3, 0.9, 0.3], scale: [0.75, 1.25, 0.75] }}
               transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-              className="absolute top-5 right-10 w-2 h-2 rounded-full bg-orange-100/85"
+              className="absolute top-4 right-5 w-2 h-2 rounded-full bg-orange-100/85"
             />
           </div>
         </div>
 
         {/* Right Handle */}
-        <div className="w-3.5 h-5 rounded-r-full bg-stone-600 dark:bg-stone-700 -ml-0.5 border border-stone-500 dark:border-stone-600 shadow-sm" />
+        <div className="w-4 h-5 rounded-r-full bg-stone-600 dark:bg-stone-700 -ml-0.5 border border-stone-500 dark:border-stone-600 shadow-sm" />
       </motion.div>
     </div>
   );
@@ -252,7 +294,7 @@ export function LoadingChef() {
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-40 bg-orange-400/10 dark:bg-orange-500/8 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col items-center">
-          <DarkCookingPot />
+          <CuteChefScene />
 
           {/* Prominent Rotating Cooking Message */}
           <div className="min-h-11 mt-3 flex items-center justify-center">

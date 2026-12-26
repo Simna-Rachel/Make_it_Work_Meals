@@ -144,45 +144,11 @@ function MainContent() {
                   onGenerate={handleGenerate}
                   isGenerating={isLoading}
                   restoredFilters={lastFilters}
+                  onOpenMealPlan={(filters) => {
+                    setLastFilters(filters);
+                    setShowMealPlan(true);
+                  }}
                 />
-                {(() => {
-                  const canGenerateMealPlan =
-                    recipes.length > 0 &&
-                    Boolean(lastFilters && lastFilters.ingredients.length > 0);
-                  return (
-                    <div className="max-w-3xl mx-auto px-4 pb-6 -mt-2 print-hide">
-                      <div className="flex flex-col items-center justify-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={!canGenerateMealPlan}
-                          onClick={() => canGenerateMealPlan && setShowMealPlan(true)}
-                          title={
-                            canGenerateMealPlan
-                              ? "Create a weekly meal plan from your recipes"
-                              : "Generate some recipes first"
-                          }
-                          className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm transition-all ${
-                            canGenerateMealPlan
-                              ? "bg-stone-900 hover:bg-stone-800 dark:bg-stone-800 dark:hover:bg-stone-700 dark:border dark:border-stone-700 text-white active:scale-95 shadow-lg shadow-stone-900/20 cursor-pointer"
-                              : "bg-stone-200/90 dark:bg-stone-800/70 text-stone-500 dark:text-stone-400 border border-stone-300/70 dark:border-stone-700/60 cursor-not-allowed"
-                          }`}
-                        >
-                          <Calendar
-                            className={`w-4 h-4 ${
-                              canGenerateMealPlan ? "text-orange-400" : "text-stone-400 dark:text-stone-500"
-                            }`}
-                          />
-                          <span>📅 Generate Weekly Meal Plan</span>
-                        </button>
-                        {!canGenerateMealPlan && (
-                          <p className="text-xs text-stone-500 dark:text-stone-400">
-                            Generate some recipes first to unlock your weekly meal plan.
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
             )}
 
@@ -196,7 +162,7 @@ function MainContent() {
                   onToggleFavorite={toggleFavorite}
                   isGenerating={isLoading}
                 />
-                <div className="max-w-6xl mx-auto px-4 pb-6 -mt-2 print-hide">
+                <div className="max-w-7xl mx-auto px-4 pb-6 -mt-1 print-hide">
                   <div className="flex items-center justify-center">
                     <button
                       onClick={() => setShowMealPlan(true)}

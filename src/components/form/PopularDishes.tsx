@@ -67,7 +67,7 @@ export function PopularDishes({
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 pb-6 print-hide">
+    <div className="w-full max-w-3xl lg:max-w-[52rem] mx-auto px-4 pb-6 print-hide">
       <div className="p-5 sm:p-6 rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-md shadow-orange-950/5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">

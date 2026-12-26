@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Recipe } from "@/types/recipe";
-import { Clock, Flame, Dumbbell, Heart, ArrowUpRight, AlertTriangle } from "lucide-react";
+import { Clock, Flame, Dumbbell, Heart, ArrowUpRight, AlertTriangle, Download } from "lucide-react";
 import confetti from "canvas-confetti";
 
 interface RecipeCardProps {
@@ -10,6 +10,7 @@ interface RecipeCardProps {
   isFavorite: boolean;
   onToggleFavorite: (recipe: Recipe) => void;
   onSelect: (recipe: Recipe) => void;
+  onDownload?: (recipe: Recipe) => void;
 }
 
 export function RecipeCard({
@@ -17,6 +18,7 @@ export function RecipeCard({
   isFavorite,
   onToggleFavorite,
   onSelect,
+  onDownload,
 }: RecipeCardProps) {
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -48,7 +50,7 @@ export function RecipeCard({
   return (
     <div
       onClick={() => onSelect(recipe)}
-      className="group relative flex flex-col justify-between rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] hover:border-orange-300 dark:hover:border-orange-700/60 shadow-sm hover:shadow-xl hover:shadow-orange-500/10 dark:hover:shadow-orange-500/5 transition-all duration-300 p-5 sm:p-6 cursor-pointer overflow-hidden transform hover:-translate-y-1"
+      className="group relative flex flex-col justify-between rounded-3xl bg-[var(--card-bg)] border border-[var(--card-border)] hover:border-orange-300 dark:hover:border-orange-700/60 shadow-sm hover:shadow-xl hover:shadow-orange-500/10 dark:hover:shadow-orange-500/5 transition-all duration-300 p-4 sm:p-5 cursor-pointer overflow-hidden transform hover:-translate-y-1"
     >
       {/* Decorative top accent gradient */}
       <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-orange-400 via-amber-500 to-emerald-400" />
@@ -71,24 +73,41 @@ export function RecipeCard({
             )}
           </div>
 
-          {/* Favorite Toggle Button */}
-          <button
-            type="button"
-            onClick={handleFavoriteClick}
-            aria-label={isFavorite ? "Remove from favorites" : "Save to favorites"}
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-90 ${
-              isFavorite
-                ? "bg-rose-50 dark:bg-rose-950/40 text-rose-600 shadow-xs border border-rose-200 dark:border-rose-800/60"
-                : "bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-400 hover:text-stone-600 dark:hover:text-stone-300"
-            }`}
-            title={isFavorite ? "Remove from favorites" : "Save to favorites"}
-          >
-            <Heart
-              className={`w-4 h-4 transition-transform duration-200 ${
-                isFavorite ? "fill-rose-500 text-rose-500 scale-110" : ""
+          {/* Action Buttons: Download + Favorite */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onDownload && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDownload(recipe);
+                }}
+                aria-label={`Download ${recipe.title}`}
+                title="Download recipe (.txt)"
+                className="w-8 h-8 rounded-full flex items-center justify-center bg-stone-100 dark:bg-stone-800 hover:bg-orange-50 dark:hover:bg-orange-950/40 text-stone-500 hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer active:scale-90"
+              >
+                <Download className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleFavoriteClick}
+              aria-label={isFavorite ? "Remove from favorites" : "Save to favorites"}
+              className={`w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-90 ${
+                isFavorite
+                  ? "bg-rose-50 dark:bg-rose-950/40 text-rose-600 shadow-xs border border-rose-200 dark:border-rose-800/60"
+                  : "bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-400 hover:text-stone-600 dark:hover:text-stone-300"
               }`}
-            />
-          </button>
+              title={isFavorite ? "Remove from favorites" : "Save to favorites"}
+            >
+              <Heart
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  isFavorite ? "fill-rose-500 text-rose-500 scale-110" : ""
+                }`}
+              />
+            </button>
+          </div>
         </div>
 
         {/* Recipe Title */}
@@ -97,7 +116,7 @@ export function RecipeCard({
         </h3>
 
         {/* Short Description */}
-        <p className="mt-2 text-xs sm:text-sm text-stone-700 dark:text-stone-300 line-clamp-3 leading-relaxed">
+        <p className="mt-1.5 text-xs sm:text-sm text-stone-700 dark:text-stone-300 line-clamp-2 leading-relaxed">
           {recipe.description}
         </p>
 
@@ -120,7 +139,7 @@ export function RecipeCard({
       </div>
 
       {/* Footer Metrics */}
-      <div className="mt-5 pt-4 border-t border-stone-100 dark:border-stone-800 space-y-3">
+      <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 space-y-2.5">
         <div className="grid grid-cols-3 gap-2 text-stone-600 dark:text-stone-400 text-xs">
           {/* Total Time */}
           <div className="flex flex-col">

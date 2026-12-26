@@ -9,6 +9,7 @@ import {
   GlassWater,
   Heart,
   HelpCircle,
+  Calendar,
 } from "lucide-react";
 
 interface HowToUseModalProps {
@@ -34,6 +35,12 @@ const GUIDE_ITEMS = [
     color: "bg-sky-100 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border-sky-200/80 dark:border-sky-800/60",
     title: "Spin the Globe for world cuisines",
     text: "Spin globally or inside a specific country, or search for any region (like Kerala, Sicily, or Canton) to cook authentic regional dishes.",
+  },
+  {
+    icon: Calendar,
+    color: "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-800/60",
+    title: "Generate a Weekly Meal Plan",
+    text: "Generate a full week of meals directly from your ingredients and preferences — no need to create recipes first.",
   },
   {
     icon: GlassWater,

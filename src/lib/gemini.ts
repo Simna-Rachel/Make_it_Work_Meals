@@ -33,21 +33,32 @@ const DISH_ARCHETYPES = [
 ];
 
 const CANDIDATE_MODELS = [
-  "gemini-3.8-flash",
-  "gemini-3.8-flash-lite",
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-lite",
+  "gemini-1.5-flash",
   "gemini-flash-latest",
-  "gemini-3-flash-preview",
-  "gemini-2.5-flash",
+];
+
+const FAST_CANDIDATE_MODELS = [
+  "gemini-2.0-flash-lite",
+  "gemini-2.0-flash",
+  "gemini-1.5-flash",
+  "gemini-flash-latest",
 ];
 
 export async function callGeminiWithFallback(
   apiKey: string,
-  requestBody: Record<string, unknown>
+  requestBody: Record<string, unknown>,
+  options?: { preferLite?: boolean; timeoutMs?: number }
 ): Promise<string> {
   let response: Response | null = null;
   let lastErrorMessage = "";
+  const models = options?.preferLite ? FAST_CANDIDATE_MODELS : CANDIDATE_MODELS;
+  const timeoutMs = options?.timeoutMs ?? (options?.preferLite ? 10000 : 18000);
 
-  for (const model of CANDIDATE_MODELS) {
+  for (const model of models) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
       const res = await fetch(url, {
@@ -56,10 +67,12 @@ export async function callGeminiWithFallback(
           "Content-Type": "application/json",
         },
         body: JSON.stringify(requestBody),
+        signal: controller.signal,
       });
 
       if (res.ok) {
         response = res;
+        clearTimeout(timer);
         break;
       } else {
         const errJson = await res.json().catch(() => ({}));
@@ -83,9 +96,15 @@ export async function callGeminiWithFallback(
         }
       }
     } catch (e: any) {
+      if (e?.name === "AbortError") {
+        lastErrorMessage = `Model ${model} timed out after ${timeoutMs}ms`;
+        continue;
+      }
       if (e.message && !e.message.includes("not available") && !e.message.includes("deprecated")) {
         throw e;
       }
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -131,8 +150,9 @@ export async function fetchRecipesFromGemini(
       },
     ],
     generationConfig: {
-      temperature: 0.92, // Increased temperature for high variety & creativity
+      temperature: 0.9,
       topP: 0.95,
+      maxOutputTokens: 2400,
       responseMimeType: "application/json",
     },
   };

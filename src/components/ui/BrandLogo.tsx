@@ -16,6 +16,7 @@ export function BrandLogo({ className = "" }: BrandLogoProps) {
           src="/logo.jpg"
           alt="Make It Work Meals logo"
           fill
+          sizes="(max-width: 640px) 40px, 44px"
           className="object-cover"
           priority
         />
