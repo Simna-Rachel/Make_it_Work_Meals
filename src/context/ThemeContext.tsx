@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState, useRef } from "react";
 
 type Theme = "light" | "dark";
 
@@ -19,6 +19,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
   const [mounted, setMounted] = useState(false);
+  const transitionTimerRef = useRef<number | null>(null);
 
   // On mount, read from localStorage
   useEffect(() => {
@@ -47,11 +48,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const toggleTheme = () => {
     const root = document.documentElement;
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+    }
     root.classList.add("theme-transitioning");
     setTheme((t) => (t === "light" ? "dark" : "light"));
-    window.setTimeout(() => {
+    transitionTimerRef.current = window.setTimeout(() => {
       root.classList.remove("theme-transitioning");
-    }, 550);
+      transitionTimerRef.current = null;
+    }, 650);
   };
 
   return (

@@ -21,12 +21,30 @@ const QUICK_PROMPTS = [
   "How should I store and reheat leftovers?",
 ];
 
+const THINKING_PHRASES = [
+  "Checking your recipe...",
+  "Cooking up a helpful answer...",
+  "Almost ready...",
+];
+
 export function RecipeAssistant({ recipe, servings }: RecipeAssistantProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [thinkingIdx, setThinkingIdx] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setThinkingIdx(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      setThinkingIdx((prev) => (prev + 1) % THINKING_PHRASES.length);
+    }, 1800);
+    return () => clearInterval(timer);
+  }, [isLoading]);
 
   useEffect(() => {
     if (messages.length > 0 || isLoading) {
@@ -148,10 +166,17 @@ export function RecipeAssistant({ recipe, servings }: RecipeAssistantProps) {
             ))}
 
             {isLoading && (
-              <div className="flex justify-start">
-                <div className="px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-700/80 text-stone-500 dark:text-stone-400 text-xs flex items-center gap-2">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-orange-600 dark:text-orange-400" />
-                  <span>Thinking about this recipe...</span>
+              <div className="flex justify-start items-end gap-2">
+                <div className="w-6 h-6 rounded-full bg-orange-100 dark:bg-orange-950/70 border border-orange-200 dark:border-orange-800/60 flex items-center justify-center shrink-0">
+                  <Bot className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
+                </div>
+                <div className="px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-700/80 text-stone-600 dark:text-stone-300 text-xs flex items-center gap-2.5 shadow-2xs">
+                  <div className="flex items-center gap-1" aria-hidden="true">
+                    <span className="w-1.5 h-1.5 rounded-full bg-orange-500 dot-bounce-1" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-orange-500 dot-bounce-2" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-orange-500 dot-bounce-3" />
+                  </div>
+                  <span className="font-medium">{THINKING_PHRASES[thinkingIdx]}</span>
                 </div>
               </div>
             )}

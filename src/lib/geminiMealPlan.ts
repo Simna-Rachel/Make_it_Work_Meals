@@ -32,13 +32,17 @@ export async function fetchMealPlanFromGemini(
       },
     ],
     generationConfig: {
-      temperature: 0.9,
-      topP: 0.95,
+      temperature: 0.75,
+      topP: 0.9,
+      maxOutputTokens: filters.mealScope === "full" ? 3600 : 2600,
       responseMimeType: "application/json",
     },
   };
 
-  const rawText = await callGeminiWithFallback(apiKey, requestBody);
+  const rawText = await callGeminiWithFallback(apiKey, requestBody, {
+    timeoutMs: 70000,
+    retries: 1,
+  });
 
   const mealPlan = parseGeminiMealPlanJson(rawText, filters);
   return { mealPlan };
@@ -71,51 +75,45 @@ function buildMealPlanPrompt(filters: MealPlanFilters): string {
       ? `- USER'S SPECIAL INSTRUCTIONS: "${specialNotes.trim()}". Follow these instructions carefully across the plan!`
       : "";
 
-  return `You are an expert culinary meal planner and chef.
-Design a highly practical, flavorful, zero-food-waste Weekly Meal Plan for ${durationDays} days.
+  return `Create a practical, low-waste ${durationDays}-day Weekly Meal Plan as raw JSON.
 
-USER PANTRY & SETTINGS:
-- Available Ingredients: ${ingredients.length > 0 ? ingredients.join(", ") : "Standard pantry ingredients"}
+SETTINGS:
+- Pantry: ${ingredients.length > 0 ? ingredients.join(", ") : "Standard pantry staples"}
 - ${dietaryDirective}
 - ${cuisineDirective}
-- Target Servings: ${servings} person(s)
-${specialNotesDirective ? `${specialNotesDirective}\n` : ""}- Ingredient Strictness: ${
-    strictMode
-      ? "STRICT MODE: Try to rely strictly on the listed ingredients. Minimal extra items."
-      : "PRACTICAL MODE: Rely primarily on the listed ingredients, but suggest 3-6 basic common staples (e.g. olive oil, rice, salt, onions, garlic) as needed for variety."
-  }
-- Meal Scope: ${mealScope === "full" ? "Include Breakfast, Lunch, and Dinner" : "Include Lunch and Dinner (main meals)"}
+- Servings: ${servings}
+${specialNotesDirective ? `${specialNotesDirective}\n` : ""}- Strictness: ${strictMode ? "Use listed ingredients only" : "Use listed ingredients + common staples"}
+- Meals: ${mealScope === "full" ? "Breakfast, Lunch, Dinner" : "Lunch and Dinner"}
 
-PLANNING RULES:
-1. SMART PANTRY REUSE: Carry ingredients across days efficiently so fresh produce gets utilized before spoiling.
-2. DIVERSE MEALS: Alternate textures and cooking styles (e.g., crisp skillet sauté, rich stew/curry, fresh salad/bowl, baked sheet-pan meal).
-3. CHEF PREP TIP: Each day should include 1 actionable efficiency tip (e.g. "Cook double quinoa today to use for tomorrow's lunch").
-4. SHOPPING LIST: Provide a consolidated list of missing ingredients / groceries needed for the entire week to execute the plan.
+CONCISENESS RULES (important for speed):
+- Keep "summary" to 1-2 short sentences.
+- Keep each meal "description" to 1 short sentence (8-14 words).
+- Keep "keyIngredients" to 3-5 items and "quickInstructions" to 2 concise steps.
+- Keep "chefTip" to 1 short sentence per day.
 
-OUTPUT SPECIFICATION:
-Return ONLY a valid JSON object matching this structure:
+JSON SCHEMA:
 {
-  "title": "Creative ${durationDays}-Day Meal Plan Name",
-  "summary": "2-3 encouraging sentences summarizing the week's flavors, pantry efficiency, and prep approach.",
-  "weeklyShoppingList": ["item 1 with quantity", "item 2 with quantity"],
-  "pantryItemsUsed": ["item from user pantry"],
+  "title": "Creative ${durationDays}-Day Meal Plan",
+  "summary": "1-2 short sentences.",
+  "weeklyShoppingList": ["item with quantity"],
+  "pantryItemsUsed": ["pantry item"],
   "days": [
     {
       "dayNumber": 1,
       "dayName": "Day 1 (Monday)",
-      "focusTheme": "Quick Skillet & Fresh Greens",
-      "chefTip": "Batch chop your aromatics tonight to save 10 minutes tomorrow.",
+      "focusTheme": "Short theme",
+      "chefTip": "1 short prep tip.",
       "meals": {
-        ${mealScope === "full" ? `"breakfast": { "mealType": "Breakfast", "title": "Dish Name", "prepTime": 5, "cookTime": 10, "totalTime": 15, "description": "Short appetizing description", "keyIngredients": ["item 1", "item 2"], "quickInstructions": ["Step 1", "Step 2"] },` : ""}
+        ${mealScope === "full" ? `"breakfast": { "mealType": "Breakfast", "title": "Dish Name", "prepTime": 5, "cookTime": 10, "totalTime": 15, "description": "Short 1-sentence description", "keyIngredients": ["item 1", "item 2"], "quickInstructions": ["Step 1", "Step 2"] },` : ""}
         "lunch": {
           "mealType": "Lunch",
           "title": "Dish Name",
           "prepTime": 10,
           "cookTime": 15,
           "totalTime": 25,
-          "description": "Short appetizing description",
+          "description": "Short 1-sentence description",
           "keyIngredients": ["item 1", "item 2"],
-          "quickInstructions": ["Step 1", "Step 2", "Step 3"]
+          "quickInstructions": ["Step 1", "Step 2"]
         },
         "dinner": {
           "mealType": "Dinner",
@@ -123,17 +121,16 @@ Return ONLY a valid JSON object matching this structure:
           "prepTime": 10,
           "cookTime": 20,
           "totalTime": 30,
-          "description": "Short appetizing description",
+          "description": "Short 1-sentence description",
           "keyIngredients": ["item 1", "item 2"],
-          "quickInstructions": ["Step 1", "Step 2", "Step 3"]
+          "quickInstructions": ["Step 1", "Step 2"]
         }
       }
     }
   ]
 }
 
-Make sure "days" contains exactly ${durationDays} days.
-Return ONLY raw JSON. No markdown code blocks, backticks, or extra explanation.`;
+Include exactly ${durationDays} days. Return ONLY raw JSON.`;
 }
 
 function parseGeminiMealPlanJson(rawText: string, filters: MealPlanFilters): WeeklyMealPlan {

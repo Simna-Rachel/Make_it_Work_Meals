@@ -36,6 +36,7 @@ const CANDIDATE_MODELS = [
   "gemini-2.0-flash",
   "gemini-2.0-flash-lite",
   "gemini-1.5-flash",
+  "gemini-1.5-flash-8b",
   "gemini-flash-latest",
 ];
 
@@ -43,73 +44,117 @@ const FAST_CANDIDATE_MODELS = [
   "gemini-2.0-flash-lite",
   "gemini-2.0-flash",
   "gemini-1.5-flash",
-  "gemini-flash-latest",
+  "gemini-1.5-flash-8b",
 ];
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function toFriendlyGeminiError(rawMessage: string): string {
+  const lower = rawMessage.toLowerCase();
+  if (
+    lower.includes("timed out") ||
+    lower.includes("high demand") ||
+    lower.includes("overloaded") ||
+    lower.includes("429") ||
+    lower.includes("503") ||
+    lower.includes("quota") ||
+    lower.includes("resource_exhausted")
+  ) {
+    return "Our AI chef is currently experiencing high demand or took a little too long to respond. Please tap Try Again in a moment.";
+  }
+  return rawMessage || "Something went wrong while contacting the AI chef. Please try again.";
+}
 
 export async function callGeminiWithFallback(
   apiKey: string,
   requestBody: Record<string, unknown>,
-  options?: { preferLite?: boolean; timeoutMs?: number }
+  options?: { preferLite?: boolean; timeoutMs?: number; retries?: number }
 ): Promise<string> {
   let response: Response | null = null;
   let lastErrorMessage = "";
   const models = options?.preferLite ? FAST_CANDIDATE_MODELS : CANDIDATE_MODELS;
-  const timeoutMs = options?.timeoutMs ?? (options?.preferLite ? 10000 : 18000);
+  const timeoutMs = options?.timeoutMs ?? (options?.preferLite ? 22000 : 35000);
+  const maxAttempts = 1 + (options?.retries ?? 1);
 
-  for (const model of models) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(requestBody),
-        signal: controller.signal,
-      });
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (attempt > 0) {
+      await sleep(1200 * attempt);
+    }
 
-      if (res.ok) {
-        response = res;
-        clearTimeout(timer);
-        break;
-      } else {
-        const errJson = await res.json().catch(() => ({}));
-        lastErrorMessage =
-          errJson?.error?.message || `Model ${model} returned status ${res.status}`;
+    for (const model of models) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(requestBody),
+          signal: controller.signal,
+        });
 
-        const isTemporaryOrUnavailable =
-          res.status === 404 ||
-          res.status === 400 ||
-          res.status === 503 ||
-          res.status === 429 ||
-          lastErrorMessage.toLowerCase().includes("not available") ||
-          lastErrorMessage.toLowerCase().includes("deprecated") ||
-          lastErrorMessage.toLowerCase().includes("high demand") ||
-          lastErrorMessage.toLowerCase().includes("overloaded");
-
-        if (isTemporaryOrUnavailable) {
-          continue;
+        if (res.ok) {
+          response = res;
+          clearTimeout(timer);
+          break;
         } else {
-          throw new Error(lastErrorMessage);
+          const errJson = await res.json().catch(() => ({}));
+          lastErrorMessage =
+            errJson?.error?.message || `Model ${model} returned status ${res.status}`;
+
+          const isTemporaryOrUnavailable =
+            res.status === 404 ||
+            res.status === 400 ||
+            res.status === 503 ||
+            res.status === 429 ||
+            lastErrorMessage.toLowerCase().includes("not available") ||
+            lastErrorMessage.toLowerCase().includes("deprecated") ||
+            lastErrorMessage.toLowerCase().includes("high demand") ||
+            lastErrorMessage.toLowerCase().includes("overloaded") ||
+            lastErrorMessage.toLowerCase().includes("quota");
+
+          if (isTemporaryOrUnavailable) {
+            continue;
+          } else {
+            throw new Error(lastErrorMessage);
+          }
         }
+      } catch (e: any) {
+        if (e?.name === "AbortError") {
+          lastErrorMessage = `Model ${model} timed out after ${timeoutMs}ms`;
+          continue;
+        }
+        const msg = String(e?.message || "");
+        const lower = msg.toLowerCase();
+        if (
+          lower.includes("not available") ||
+          lower.includes("deprecated") ||
+          lower.includes("high demand") ||
+          lower.includes("overloaded") ||
+          lower.includes("fetch failed")
+        ) {
+          lastErrorMessage = msg;
+          continue;
+        }
+        if (msg) {
+          throw e;
+        }
+      } finally {
+        clearTimeout(timer);
       }
-    } catch (e: any) {
-      if (e?.name === "AbortError") {
-        lastErrorMessage = `Model ${model} timed out after ${timeoutMs}ms`;
-        continue;
-      }
-      if (e.message && !e.message.includes("not available") && !e.message.includes("deprecated")) {
-        throw e;
-      }
-    } finally {
-      clearTimeout(timer);
+    }
+
+    if (response && response.ok) {
+      break;
     }
   }
 
   if (!response || !response.ok) {
-    throw new Error(lastErrorMessage || "Failed to get a response from Gemini.");
+    throw new Error(toFriendlyGeminiError(lastErrorMessage));
   }
 
   const data = await response.json();

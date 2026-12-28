@@ -42,10 +42,10 @@ export function ErrorCard({
 
         <button
           onClick={onRetry}
-          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white dark:bg-stone-850 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-stone-900 dark:bg-stone-800 hover:bg-stone-800 dark:hover:bg-stone-700 border border-stone-800 dark:border-stone-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
-          <RefreshCw className="w-4 h-4" />
-          <span>Retry</span>
+          <RefreshCw className="w-4 h-4 text-orange-400" />
+          <span>Try Again</span>
         </button>
       </div>
     </div>

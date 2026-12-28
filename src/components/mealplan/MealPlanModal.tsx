@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
   Calendar,
@@ -18,9 +19,18 @@ import {
   Lightbulb,
   ChevronDown,
   ChevronUp,
+  Download,
+  FileText,
+  Printer,
+  Flame,
 } from "lucide-react";
 import { WeeklyMealPlan, MealPlanDay, MealPlanFilters } from "@/types/mealPlan";
 import { GenerationFilters } from "@/types/recipe";
+import {
+  downloadFullMealPlanAsText,
+  downloadDayPlanAsText,
+  printMealPlanAsPdf,
+} from "@/lib/downloadMealPlan";
 
 interface MealPlanModalProps {
   isOpen: boolean;
@@ -120,7 +130,7 @@ export function MealPlanModal({ isOpen, onClose, lastFormFilters }: MealPlanModa
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 backdrop-blur-md bg-stone-900/60 dark:bg-black/75 animate-in fade-in duration-200">
       <div
-        className="relative w-full max-w-2xl bg-white dark:bg-stone-900 rounded-3xl shadow-2xl border border-stone-200 dark:border-stone-800 overflow-hidden flex flex-col max-h-[92vh]"
+        className="relative w-full max-w-4xl bg-white dark:bg-stone-900 rounded-3xl shadow-2xl border border-stone-200 dark:border-stone-800 overflow-hidden flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -228,11 +238,40 @@ export function MealPlanModal({ isOpen, onClose, lastFormFilters }: MealPlanModa
                 </div>
               </div>
 
-              {/* Error display */}
+              {/* Error display with prominent Try Again */}
               {error && (
-                <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 mt-0.5 shrink-0" />
-                  <p className="text-xs text-rose-800 dark:text-rose-300 font-medium">{error}</p>
+                <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 mt-0.5 shrink-0" />
+                    <div className="space-y-0.5">
+                      <p className="text-xs sm:text-sm text-rose-900 dark:text-rose-200 font-bold">
+                        Couldn&apos;t finish your meal plan right now
+                      </p>
+                      <p className="text-xs text-rose-800 dark:text-rose-300 leading-relaxed">
+                        {error}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={generateMealPlan}
+                      disabled={!hasPantryIngredients}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Try Again</span>
+                    </button>
+                    {durationDays === 7 && (
+                      <button
+                        type="button"
+                        onClick={() => setDurationDays(5)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-stone-800 border border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200 text-xs font-semibold hover:bg-rose-100/60 dark:hover:bg-stone-700 transition-colors cursor-pointer"
+                      >
+                        Switch to faster 5-Day Plan
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -250,42 +289,47 @@ export function MealPlanModal({ isOpen, onClose, lastFormFilters }: MealPlanModa
           )}
 
           {/* Loading state */}
-          {isLoading && (
-            <div className="flex flex-col items-center justify-center py-16 px-6 text-center gap-4">
-              <div className="relative">
-                <div className="w-16 h-16 rounded-full bg-orange-100 dark:bg-orange-950/60 flex items-center justify-center">
-                  <Calendar className="w-8 h-8 text-orange-500 animate-pulse" />
-                </div>
-                <div className="absolute inset-0 rounded-full border-4 border-t-orange-500 border-stone-200 dark:border-stone-700 animate-spin" />
-              </div>
-              <div>
-                <p className="font-bold text-stone-900 dark:text-stone-100 text-base">Planning your week...</p>
-                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                  AI is crafting {durationDays} days of balanced, delicious meals
-                </p>
-              </div>
-            </div>
-          )}
+          {isLoading && <MealPlanLoader durationDays={durationDays} />}
 
           {/* Meal plan display */}
           {mealPlan && !isLoading && (
-            <div className="p-5 space-y-5">
+            <div className="p-5 sm:p-6 space-y-4">
               {/* Plan header */}
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-3">
+              <div className="space-y-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div>
                     <h3 className="text-xl font-black text-stone-900 dark:text-stone-100 leading-tight">
                       {mealPlan.title}
                     </h3>
                     <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">{mealPlan.summary}</p>
                   </div>
-                  <button
-                    onClick={() => { setMealPlan(null); setError(null); }}
-                    className="flex-shrink-0 flex items-center gap-1 text-xs text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 font-medium cursor-pointer"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    Redo
-                  </button>
+                  <div className="flex items-center gap-2 flex-wrap shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => printMealPlanAsPdf(mealPlan)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800/60 text-orange-800 dark:text-orange-200 hover:bg-orange-100 dark:hover:bg-orange-900/60 text-xs font-bold transition-colors cursor-pointer"
+                      title="Save weekly plan as PDF"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Save PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => downloadFullMealPlanAsText(mealPlan)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:border-orange-300 text-xs font-bold transition-colors cursor-pointer"
+                      title="Download full weekly plan as text file"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-orange-500" />
+                      <span>Download (.txt)</span>
+                    </button>
+                    <button
+                      onClick={() => { setMealPlan(null); setError(null); }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 font-semibold cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Redo</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Stats bar */}
@@ -329,7 +373,7 @@ export function MealPlanModal({ isOpen, onClose, lastFormFilters }: MealPlanModa
                       )}
                     </button>
                   </div>
-                  <ul className="space-y-1">
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
                     {mealPlan.weeklyShoppingList.map((item, idx) => (
                       <li key={idx} className="text-xs text-amber-800 dark:text-amber-300 flex items-start gap-1.5">
                         <span className="text-amber-500 font-bold mt-0.5">•</span>
@@ -348,6 +392,7 @@ export function MealPlanModal({ isOpen, onClose, lastFormFilters }: MealPlanModa
                     day={day}
                     isExpanded={expandedDays.has(day.dayNumber)}
                     onToggle={() => toggleDay(day.dayNumber)}
+                    onDownloadDay={() => downloadDayPlanAsText(day, mealPlan.title)}
                     mealScope={mealPlan.mealScope}
                   />
                 ))}
@@ -364,55 +409,73 @@ function DayAccordion({
   day,
   isExpanded,
   onToggle,
+  onDownloadDay,
   mealScope,
 }: {
   day: MealPlanDay;
   isExpanded: boolean;
   onToggle: () => void;
+  onDownloadDay: () => void;
   mealScope: "main" | "full";
 }) {
   return (
     <div className="rounded-2xl border border-stone-200 dark:border-stone-800 overflow-hidden">
       {/* Day header */}
-      <button
-        onClick={onToggle}
-        className="w-full flex items-center justify-between px-4 py-3.5 bg-stone-50 dark:bg-stone-800/60 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer text-left"
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-orange-100 dark:bg-orange-950/60 flex items-center justify-center">
-            <span className="text-xs font-black text-orange-700 dark:text-orange-400">{day.dayNumber}</span>
+      <div className="w-full flex items-center justify-between px-4 py-3 bg-stone-50 dark:bg-stone-800/60 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors">
+        <button
+          type="button"
+          onClick={onToggle}
+          className="flex-1 flex items-center justify-between gap-3 cursor-pointer text-left"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-xl bg-orange-100 dark:bg-orange-950/60 flex items-center justify-center">
+              <span className="text-xs font-black text-orange-700 dark:text-orange-400">{day.dayNumber}</span>
+            </div>
+            <div>
+              <p className="text-sm font-bold text-stone-900 dark:text-stone-100">{day.dayName}</p>
+              {day.focusTheme && (
+                <p className="text-xs text-stone-500 dark:text-stone-400">{day.focusTheme}</p>
+              )}
+            </div>
           </div>
-          <div>
-            <p className="text-sm font-bold text-stone-900 dark:text-stone-100">{day.dayName}</p>
-            {day.focusTheme && (
-              <p className="text-xs text-stone-500 dark:text-stone-400">{day.focusTheme}</p>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="hidden sm:flex items-center gap-2 text-xs text-stone-400">
-            {mealScope === "full" && day.meals.breakfast && (
+          <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2 text-xs text-stone-400">
+              {mealScope === "full" && day.meals.breakfast && (
+                <span className="flex items-center gap-1">
+                  <Coffee className="w-3 h-3" />
+                  B
+                </span>
+              )}
               <span className="flex items-center gap-1">
-                <Coffee className="w-3 h-3" />
-                B
+                <Sun className="w-3 h-3" />
+                L
               </span>
+              <span className="flex items-center gap-1">
+                <Moon className="w-3 h-3" />
+                D
+              </span>
+            </div>
+            {isExpanded ? (
+              <ChevronUp className="w-4 h-4 text-stone-500 dark:text-stone-400" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-stone-500 dark:text-stone-400" />
             )}
-            <span className="flex items-center gap-1">
-              <Sun className="w-3 h-3" />
-              L
-            </span>
-            <span className="flex items-center gap-1">
-              <Moon className="w-3 h-3" />
-              D
-            </span>
           </div>
-          {isExpanded ? (
-            <ChevronUp className="w-4 h-4 text-stone-500 dark:text-stone-400" />
-          ) : (
-            <ChevronDown className="w-4 h-4 text-stone-500 dark:text-stone-400" />
-          )}
-        </div>
-      </button>
+        </button>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDownloadDay();
+          }}
+          title={`Download Day ${day.dayNumber} (${day.dayName})`}
+          aria-label={`Download Day ${day.dayNumber}`}
+          className="ml-2 p-1.5 rounded-lg text-stone-400 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-white dark:hover:bg-stone-900 transition-colors cursor-pointer shrink-0"
+        >
+          <Download className="w-3.5 h-3.5" />
+        </button>
+      </div>
 
       {/* Day content */}
       {isExpanded && (
@@ -428,8 +491,14 @@ function DayAccordion({
             </div>
           )}
 
-          {/* Meals */}
-          <div className="space-y-2.5">
+          {/* Meals grid */}
+          <div
+            className={`grid grid-cols-1 gap-3 ${
+              mealScope === "full" && day.meals.breakfast
+                ? "md:grid-cols-3"
+                : "md:grid-cols-2"
+            }`}
+          >
             {mealScope === "full" && day.meals.breakfast && (
               <MealCard
                 meal={day.meals.breakfast}
@@ -548,6 +617,149 @@ function MealCard({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+const PLAN_LOADING_MESSAGES = [
+  "Mapping out your delicious week...",
+  "Balancing proteins, veggies & flavors...",
+  "Turning your pantry items into daily meals...",
+  "Writing quick prep tips & shopping list...",
+  "Almost ready to plate your weekly plan...",
+];
+
+function MealPlanLoader({ durationDays }: { durationDays: number }) {
+  const [msgIdx, setMsgIdx] = useState(0);
+  const [progress, setProgress] = useState(10);
+
+  useEffect(() => {
+    const msgTimer = setInterval(() => {
+      setMsgIdx((prev) => (prev + 1) % PLAN_LOADING_MESSAGES.length);
+    }, 2400);
+    const progTimer = setInterval(() => {
+      setProgress((prev) => (prev >= 90 ? prev : Math.min(90, prev + 3)));
+    }, 550);
+    return () => {
+      clearInterval(msgTimer);
+      clearInterval(progTimer);
+    };
+  }, []);
+
+  return (
+    <div className="flex flex-col items-center justify-center py-12 px-6 text-center select-none">
+      {/* Cute Mini Chef + Simmering Pan */}
+      <div className="relative w-48 h-40 flex items-end justify-center mb-3">
+        <motion.div
+          animate={{ opacity: [0.5, 0.95, 0.5], scaleX: [0.9, 1.08, 0.9] }}
+          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute bottom-1 w-32 h-3 rounded-full bg-orange-500/50 blur-sm"
+        />
+
+        {/* Floating sparkles */}
+        {[
+          { left: "14%", top: "20%", delay: 0, char: "✦", cls: "text-amber-400" },
+          { left: "82%", top: "24%", delay: 0.6, char: "♥", cls: "text-rose-400" },
+          { left: "22%", top: "55%", delay: 1.1, char: "✦", cls: "text-orange-400" },
+        ].map((s, idx) => (
+          <motion.span
+            key={idx}
+            style={{ left: s.left, top: s.top }}
+            animate={{ y: [3, -8, 3], opacity: [0.3, 1, 0.3] }}
+            transition={{ duration: 2, repeat: Infinity, delay: s.delay }}
+            className={`absolute text-xs font-bold ${s.cls}`}
+          >
+            {s.char}
+          </motion.span>
+        ))}
+
+        {/* Little Chef Character */}
+        <motion.div
+          animate={{ y: [0, -4, 0], rotate: [-2, 2, -2] }}
+          transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute bottom-11 left-1/2 -translate-x-1/2"
+        >
+          <svg width="82" height="86" viewBox="0 0 92 96" fill="none">
+            <path
+              d="M24 30 C16 28, 16 14, 27 14 C30 5, 42 3, 46 8 C50 3, 62 5, 65 14 C76 14, 76 28, 68 30 Z"
+              fill="#FFFFFF"
+              stroke="#E7E5E4"
+              strokeWidth="2"
+            />
+            <rect x="26" y="28" width="40" height="9" rx="3" fill="#F5F5F4" stroke="#E7E5E4" strokeWidth="1.5" />
+            <circle cx="46" cy="52" r="20" fill="#FDE6C4" stroke="#F5CBA7" strokeWidth="1.8" />
+            <ellipse cx="34" cy="56" rx="4" ry="2.4" fill="#FDA4AF" fillOpacity="0.7" />
+            <ellipse cx="58" cy="56" rx="4" ry="2.4" fill="#FDA4AF" fillOpacity="0.7" />
+            <circle cx="39" cy="50" r="2.5" fill="#292524" />
+            <circle cx="53" cy="50" r="2.5" fill="#292524" />
+            <path d="M41 56 Q46 61 51 56" stroke="#292524" strokeWidth="2" strokeLinecap="round" fill="none" />
+            <path d="M24 76 C24 68, 68 68, 68 76 L72 94 L20 94 Z" fill="#FFFFFF" stroke="#E7E5E4" strokeWidth="1.8" />
+            <path d="M39 70 L46 77 L53 70" fill="#F97316" />
+          </svg>
+        </motion.div>
+
+        {/* Stirring Spoon */}
+        <motion.div
+          animate={{ rotate: [-16, 16, -16], x: [-7, 7, -7] }}
+          transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute bottom-11 left-1/2 -translate-x-1/2 origin-bottom z-10"
+        >
+          <svg width="20" height="44" viewBox="0 0 20 44" fill="none">
+            <rect x="8.5" y="10" width="3" height="32" rx="1.5" fill="#B45309" />
+            <ellipse cx="10" cy="9" rx="5.5" ry="6.5" fill="#D97706" />
+          </svg>
+        </motion.div>
+
+        {/* Smiling Pot */}
+        <motion.div
+          animate={{ y: [0, -2, 0] }}
+          transition={{ duration: 1.9, repeat: Infinity, ease: "easeInOut" }}
+          className="relative z-20 mb-2 flex items-center"
+        >
+          <div className="w-3 h-4 rounded-l-full bg-stone-600 -mr-0.5" />
+          <div className="w-28 h-14 rounded-b-2xl rounded-t-sm bg-gradient-to-b from-stone-700 to-stone-900 border-2 border-stone-600 overflow-hidden shadow-lg">
+            <div className="h-2 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-amber-400" />
+            <div className="h-full flex flex-col items-center justify-center -mt-1 gap-1">
+              <div className="flex gap-4">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-200" />
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-200" />
+              </div>
+              <div className="w-3 h-1.5 border-b-2 border-amber-200 rounded-b-full" />
+            </div>
+          </div>
+          <div className="w-3 h-4 rounded-r-full bg-stone-600 -ml-0.5" />
+        </motion.div>
+      </div>
+
+      {/* Rotating Status Pill */}
+      <div className="min-h-9 flex items-center justify-center">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={msgIdx}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.25 }}
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-100 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800/60 text-orange-900 dark:text-orange-200 text-xs sm:text-sm font-bold"
+          >
+            <Flame className="w-3.5 h-3.5 text-orange-500 animate-pulse" />
+            <span>{PLAN_LOADING_MESSAGES[msgIdx]}</span>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      <p className="text-xs text-stone-500 dark:text-stone-400 mt-2">
+        Crafting your {durationDays}-day meal plan &amp; weekly shopping list...
+      </p>
+
+      {/* Progress Bar */}
+      <div className="w-56 h-2 bg-stone-200 dark:bg-stone-800 rounded-full overflow-hidden mt-4">
+        <motion.div
+          animate={{ width: `${progress}%` }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          className="h-full bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-500 rounded-full"
+        />
+      </div>
     </div>
   );
 }

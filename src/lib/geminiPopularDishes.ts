@@ -146,45 +146,55 @@ Return ONLY a valid JSON array of 6 objects with this exact structure:
   }
 ]`;
 
-  const rawText = await callGeminiWithFallback(apiKey, {
-    contents: [{ parts: [{ text: prompt }] }],
-    generationConfig: {
-      temperature: 0.95,
-      topP: 0.95,
-      responseMimeType: "application/json",
-    },
-  });
+  try {
+    const rawText = await callGeminiWithFallback(
+      apiKey,
+      {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.95,
+          topP: 0.95,
+          maxOutputTokens: 900,
+          responseMimeType: "application/json",
+        },
+      },
+      { timeoutMs: 45000, retries: 1 }
+    );
 
-  let cleaned = rawText.trim();
-  if (cleaned.startsWith("```json")) {
-    cleaned = cleaned.replace(/^```json/, "").replace(/```$/, "").trim();
-  } else if (cleaned.startsWith("```")) {
-    cleaned = cleaned.replace(/^```/, "").replace(/```$/, "").trim();
-  }
+    let cleaned = rawText.trim();
+    if (cleaned.startsWith("```json")) {
+      cleaned = cleaned.replace(/^```json/, "").replace(/```$/, "").trim();
+    } else if (cleaned.startsWith("```")) {
+      cleaned = cleaned.replace(/^```/, "").replace(/```$/, "").trim();
+    }
 
-  const parsed = JSON.parse(cleaned);
-  if (!Array.isArray(parsed) || parsed.length === 0) {
+    const parsed = JSON.parse(cleaned);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return getShuffledFallbackDishes(6);
+    }
+
+    const validBadges = new Set(["Trending", "Popular this week", "Regional Gem"]);
+
+    return parsed.slice(0, 6).map((item, idx) => {
+      const fallback = FALLBACK_POPULAR_DISHES[idx % FALLBACK_POPULAR_DISHES.length];
+      const badgeVal =
+        typeof item.badge === "string" && validBadges.has(item.badge)
+          ? (item.badge as PopularDish["badge"])
+          : undefined;
+
+      return {
+        name: String(item.name || fallback.name),
+        description: String(item.description || fallback.description),
+        cuisine: String(item.cuisine || fallback.cuisine),
+        ingredients:
+          Array.isArray(item.ingredients) && item.ingredients.length > 0
+            ? item.ingredients.map(String)
+            : fallback.ingredients,
+        badge: badgeVal,
+      };
+    });
+  } catch (err) {
+    console.warn("Popular dishes Gemini call failed, using curated fallback:", err);
     return getShuffledFallbackDishes(6);
   }
-
-  const validBadges = new Set(["Trending", "Popular this week", "Regional Gem"]);
-
-  return parsed.slice(0, 6).map((item, idx) => {
-    const fallback = FALLBACK_POPULAR_DISHES[idx % FALLBACK_POPULAR_DISHES.length];
-    const badgeVal =
-      typeof item.badge === "string" && validBadges.has(item.badge)
-        ? (item.badge as PopularDish["badge"])
-        : undefined;
-
-    return {
-      name: String(item.name || fallback.name),
-      description: String(item.description || fallback.description),
-      cuisine: String(item.cuisine || fallback.cuisine),
-      ingredients:
-        Array.isArray(item.ingredients) && item.ingredients.length > 0
-          ? item.ingredients.map(String)
-          : fallback.ingredients,
-      badge: badgeVal,
-    };
-  });
 }

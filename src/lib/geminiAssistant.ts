@@ -77,6 +77,6 @@ export async function askRecipeAssistant(params: {
 
   return callGeminiWithFallback(apiKey, requestBody, {
     preferLite: true,
-    timeoutMs: 10000,
+    timeoutMs: 20000,
   });
 }
